@@ -59,14 +59,36 @@ public class PersonService {
      * @return the list of filtered persons
      */
     public List<Person> getPersons(String address) {
-        List<Person> persons = new ArrayList<>();
-        List<Person> allPersons = readPersons();
-        for (Person person : allPersons) {
-            if (address.equals(person.getAddress())) {
-                persons.add(person);
-            }
-        }
-        return persons;
+        List<Person> persons = readPersons();
+        return persons.stream()
+                .filter(person -> person.getAddress().equalsIgnoreCase(address))
+                .toList();
+    }
+
+    /**
+     * Get list of persons filter by a last name from JSON data file.
+     *
+     * @param lastName to filter on
+     * @return the list of filtered persons
+     */
+    public List<Person> getPersonsByLastName(String lastName) {
+        List<Person> persons = readPersons();
+        return persons.stream()
+                .filter(person -> person.getLastName().equalsIgnoreCase(lastName))
+                .toList();
+    }
+
+    /**
+     * Get list of persons filter by city from JSON data file.
+     *
+     * @param city to filter on
+     * @return the list of filtered persons
+     */
+    public List<Person> getPersonsByCity(String city) {
+        List<Person> persons = readPersons();
+        return persons.stream()
+                .filter(person -> person.getCity().equalsIgnoreCase(city))
+                .toList();
     }
 
     /**

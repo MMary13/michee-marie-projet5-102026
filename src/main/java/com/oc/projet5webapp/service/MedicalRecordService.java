@@ -2,6 +2,7 @@ package com.oc.projet5webapp.service;
 
 
 import com.oc.projet5webapp.model.MedicalRecord;
+import com.oc.projet5webapp.model.Person;
 import jakarta.annotation.Nonnull;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.stereotype.Service;
@@ -12,6 +13,8 @@ import tools.jackson.databind.node.ObjectNode;
 
 import java.io.File;
 import java.nio.file.Path;
+import java.time.LocalDate;
+import java.time.Period;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Objects;
@@ -25,7 +28,7 @@ public class MedicalRecordService {
 
     private final Path dataFile;
 
-    public MedicalRecordService(ObjectMapper objectMapper,  @Value("${app.data-file}") String dataFilePath) {
+    public MedicalRecordService(ObjectMapper objectMapper, @Value("${app.data-file}") String dataFilePath) {
         this.objectMapper = objectMapper;
         this.dataFile = Path.of(dataFilePath);
     }
@@ -61,13 +64,26 @@ public class MedicalRecordService {
         return readMedicalRecords();
     }
 
+
+    public Optional<Integer> getAge(Person person, List<MedicalRecord> medicalRecords) {
+
+        return medicalRecords.stream()
+                .filter(medRecord ->
+                        medRecord.getFirstName().equals(person.getFirstName())
+                                && medRecord.getLastName().equals(person.getLastName()))
+                .findFirst()
+                .map(MedicalRecord::getBirthdate)
+                .map(birthdate ->
+                        Period.between(birthdate, LocalDate.now()).getYears());
+    }
+
     /**
      * Updates an existing medical record.
      * The lastname and firstname can't be changed
      *
      * @param medicalRecord the medical record containing the updated data
      * @return an Optional containing the updated medical record,
-     *         or an empty Optional if no matching medical record exists
+     * or an empty Optional if no matching medical record exists
      * @throws NullPointerException if medical record is null
      */
     public Optional<MedicalRecord> updateMedicalRecord(@Nonnull MedicalRecord medicalRecord) {
@@ -77,7 +93,7 @@ public class MedicalRecordService {
         List<MedicalRecord> medicalRecords = readMedicalRecords();
 
         // Search for the medical record to update
-        Optional<MedicalRecord> existingMedicalRecord = findMedicalRecord(medicalRecords, medicalRecord.getFirstName(),medicalRecord.getLastName());
+        Optional<MedicalRecord> existingMedicalRecord = findMedicalRecord(medicalRecord.getFirstName(), medicalRecord.getLastName());
         if (existingMedicalRecord.isEmpty()) {
             return Optional.empty();
         }
@@ -97,7 +113,7 @@ public class MedicalRecordService {
      * Deletes a medical record identified by the firstname and lastname.
      *
      * @param firstName the firstname of the person's medical record to delete
-     * @param lastName the lastname of the person's medical record to delete
+     * @param lastName  the lastname of the person's medical record to delete
      * @return true if a medical record was deleted, false if no matching medical record exists
      */
     public boolean deleteMedicalRecord(String firstName, String lastName) {
@@ -105,7 +121,7 @@ public class MedicalRecordService {
         List<MedicalRecord> medicalRecords = readMedicalRecords();
 
         // Search for the medical record
-        Optional<MedicalRecord> existingMedicalRecord = findMedicalRecord(medicalRecords,firstName,lastName);
+        Optional<MedicalRecord> existingMedicalRecord = findMedicalRecord(firstName, lastName);
 
         // Return false if the medical record to be deleted isn't found in the file
         if (existingMedicalRecord.isEmpty()) {
@@ -118,10 +134,10 @@ public class MedicalRecordService {
         return true;
     }
 
-    private Optional<MedicalRecord> findMedicalRecord(
-            List<MedicalRecord> medicalRecords,
+    public Optional<MedicalRecord> findMedicalRecord(
             String firstName,
             String lastName) {
+        List<MedicalRecord> medicalRecords = readMedicalRecords();
 
         return medicalRecords.stream()
                 .filter(m -> Objects.equals(

@@ -16,5 +16,7 @@ public class FireStationResponse {
     private List<FireStationPerson> persons;
     private int adultCount;
     private int childCount;
+    // count used for people where no age info are available
+    private int unknownCount;
 
 }

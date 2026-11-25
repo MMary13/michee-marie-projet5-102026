@@ -15,8 +15,6 @@ import tools.jackson.databind.node.ObjectNode;
 
 import java.io.File;
 import java.nio.file.Path;
-import java.time.LocalDate;
-import java.time.Period;
 import java.util.*;
 
 @Service
@@ -37,6 +35,13 @@ public class FireStationService {
         this.dataFile = Path.of(dataFilePath);
     }
 
+    /**
+     *Get all persons covered by a fire station, along with the number of adults and children.
+     *
+     * @param stationNumber the fire station number
+     * @return a FireStationResponse containing the persons covered by the station,
+     *         the adult count and the child count
+     */
     public FireStationResponse getPersonsForOneStation(int stationNumber) {
         // get the addresses from the station number
         List<String> addresses = getStationAddresses(stationNumber);
@@ -49,6 +54,7 @@ public class FireStationService {
         List<MedicalRecord> medicalRecords = medicalRecordService.getMedicalRecords();
         List<FireStationPerson> stationPersons = new ArrayList<>();
 
+        int unknownCount = 0;
         int adultCount = 0;
         int childCount = 0;
 
@@ -61,25 +67,18 @@ public class FireStationService {
                     person.getPhone()
             ));
 
-            Optional<MedicalRecord> medicalRecord = medicalRecords.stream()
-                    .filter(medRecord ->
-                            medRecord.getFirstName().equals(person.getFirstName())
-                                    && medRecord.getLastName().equals(person.getLastName()))
-                    .findFirst();
+            Optional<Integer> age = medicalRecordService.getAge(person, medicalRecords);
 
-            if (medicalRecord.isPresent() && medicalRecord.get().getBirthdate() != null) {
-
-                int age = Period.between(medicalRecord.get().getBirthdate(), LocalDate.now()).getYears();
-
-                if (age <= 18) {
-                    childCount++;
-                } else {
-                    adultCount++;
-                }
+            if(age.isEmpty()){
+                unknownCount++;
+            }
+            else if (age.get() <= 18) {
+                childCount++;
+            } else {
+                adultCount++;
             }
         }
-
-        return new FireStationResponse(stationPersons, adultCount, childCount);
+        return new FireStationResponse(stationPersons, adultCount, childCount, unknownCount);
     }
 
     /**
@@ -207,7 +206,7 @@ public class FireStationService {
                 .writeValue(file, root);
     }
 
-    private List<String> getStationAddresses(int stationNumber) {
+    public List<String> getStationAddresses(int stationNumber) {
         List<FireStation> fireStations = readFireStations();
 
         return fireStations.stream()
@@ -215,6 +214,14 @@ public class FireStationService {
                 .map(FireStation::getAddress)
                 .distinct()
                 .toList();
+    }
+
+    public Optional<FireStation> getFireStation(String address) {
+        List<FireStation> fireStations = readFireStations();
+
+        return fireStations.stream()
+                .filter(f -> Objects.equals(f.getAddress(), address))
+                .findFirst();
     }
 
 }

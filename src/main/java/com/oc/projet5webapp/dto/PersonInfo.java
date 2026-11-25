@@ -1,0 +1,21 @@
+package com.oc.projet5webapp.dto;
+
+import lombok.AllArgsConstructor;
+import lombok.Getter;
+import lombok.NoArgsConstructor;
+import lombok.Setter;
+
+@Getter
+@Setter
+@AllArgsConstructor
+@NoArgsConstructor
+public class PersonInfo {
+
+    private String firstName;
+    private String lastName;
+    private int age;
+    private String phone;
+    private String email;
+    private MedicalHistory medicalHistory;
+
+}

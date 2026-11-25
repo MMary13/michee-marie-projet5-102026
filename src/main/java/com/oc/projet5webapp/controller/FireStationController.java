@@ -4,6 +4,8 @@ import com.oc.projet5webapp.dto.FireStationResponse;
 import com.oc.projet5webapp.model.FireStation;
 import com.oc.projet5webapp.service.FireStationService;
 import jakarta.validation.Valid;
+import org.apache.logging.log4j.LogManager;
+import org.apache.logging.log4j.Logger;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
 
@@ -12,6 +14,8 @@ import java.util.Optional;
 @RestController
 @RequestMapping("/firestation")
 public class FireStationController {
+
+    private static final Logger logger = LogManager.getLogger(FireStationController.class);
 
     private final FireStationService fireStationService;
 
@@ -30,8 +34,9 @@ public class FireStationController {
     @GetMapping
     public ResponseEntity<FireStationResponse> getPersonsForOneStation(
             @RequestParam int stationNumber) {
-
+        logger.info("GET /firestation - Request received for station number: {}", stationNumber);
         FireStationResponse response = fireStationService.getPersonsForOneStation(stationNumber);
+        logger.info("GET /firestation - Successfully returned {} persons", response.getPersons().size());
         return ResponseEntity.ok(response);
     }
 
@@ -44,7 +49,9 @@ public class FireStationController {
     @PostMapping
     public ResponseEntity<FireStation> createFireStation(@Valid @RequestBody FireStation fireStation) {
 
+        logger.info("POST /firestation - Request received");
         FireStation newFireStation = fireStationService.addFirestation(fireStation);
+        logger.info("POST /firestation - Fire station successfully created");
         return ResponseEntity.ok(newFireStation);
     }
 
@@ -60,11 +67,14 @@ public class FireStationController {
      */
     @PutMapping
     public ResponseEntity<FireStation> updateFireStation(@Valid @RequestBody FireStation fireStation) {
+        logger.info("PUT /firestation - Request received");
         Optional<FireStation> updatedFireStation = fireStationService.updateFireStation(fireStation);
-        return updatedFireStation
-                .map(ResponseEntity::ok)
-                .orElseGet(() -> ResponseEntity.notFound().build());
-
+        if (updatedFireStation.isEmpty()) {
+            logger.info("PUT /firestation - Fire station not found");
+            return ResponseEntity.notFound().build();
+        }
+        logger.info("PUT /firestation - Fire station successfully updated");
+        return ResponseEntity.ok(updatedFireStation.get());
     }
 
     /**
@@ -78,13 +88,13 @@ public class FireStationController {
      */
     @DeleteMapping("/{address}/{stationNumber}")
     public ResponseEntity<Void> deleteFireStation(@PathVariable String address, @PathVariable int stationNumber) {
-
+        logger.info("DELETE /firestation - Request received for station number: {}", stationNumber);
         boolean deleted = fireStationService.deleteFireStation(address, stationNumber);
-
         if (!deleted) {
+            logger.info("DELETE /firestation - Fire station not found");
             return ResponseEntity.notFound().build();
         }
-
+        logger.info("DELETE /firestation - Fire station successfully deleted");
         return ResponseEntity.noContent().build();
     }
 }
