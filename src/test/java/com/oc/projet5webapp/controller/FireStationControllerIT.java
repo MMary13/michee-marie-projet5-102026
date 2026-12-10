@@ -131,9 +131,9 @@ class FireStationControllerIT {
 
         mockMvc.perform(get("/firestation?stationNumber=4"))
                 .andExpect(status().isOk())
-                .andExpect(jsonPath("$.adults").value("2"))
-                .andExpect(jsonPath("$.children").value("1"));
-        //TODO: test le nombre d'adultes, d'enfants et la liste de personnes retournées
+                .andExpect(jsonPath("$.adultCount").value("1"))
+                .andExpect(jsonPath("$.childCount").value("0"))
+                .andExpect(jsonPath("$.unknownCount").value("0"));
     }
 
 }

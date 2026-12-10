@@ -46,8 +46,8 @@ class MedicalRecordControllerIT {
 
         String requestBody = """
                 {
-                     "firstName" : "Marie",
-                     "lastName" : "Michee",
+                     "firstName" : "Jeanne",
+                     "lastName" : "Smith",
                      "birthdate" : "03/06/1992",
                      "medications" : [ "aznol:350mg", "hydrapermazol:100mg" ],
                      "allergies" : [ "nillacilan" ]
@@ -58,10 +58,9 @@ class MedicalRecordControllerIT {
                         .contentType(MediaType.APPLICATION_JSON)
                         .content(requestBody))
                 .andExpect(status().isOk())
-                .andExpect(jsonPath("$.firstName").value("Marie"))
-                .andExpect(jsonPath("$.lastName").value("Michee"))
+                .andExpect(jsonPath("$.firstName").value("Jeanne"))
+                .andExpect(jsonPath("$.lastName").value("Smith"))
                 .andExpect(jsonPath("$.birthdate").value("03/06/1992"));
-        //TODO: ajouter verif sur les tableaux
     }
 
     @Test
@@ -70,7 +69,7 @@ class MedicalRecordControllerIT {
         String requestBody = """
                  {
                      "firstName" : "Marie",
-                     "lastName" : "Michee",
+                     "lastName" : "Smith",
                      "birthdate" : "03/06/1994",
                      "medications" : [ "aznol:400mg", "hydrapermazol:150mg" ],
                      "allergies" : [ "nillacilan" ]
@@ -82,9 +81,8 @@ class MedicalRecordControllerIT {
                         .content(requestBody))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.firstName").value("Marie"))
-                .andExpect(jsonPath("$.lastName").value("Michee"))
+                .andExpect(jsonPath("$.lastName").value("Smith"))
                 .andExpect(jsonPath("$.birthdate").value("03/06/1994"));
-        //TODO: ajouter verif sur les tableaux
     }
 
     @Test
@@ -110,7 +108,7 @@ class MedicalRecordControllerIT {
     @Test
     void should_delete_existing_medicalRecord() throws Exception {
 
-        mockMvc.perform(delete("/medicalRecord/Marie/Michee"))
+        mockMvc.perform(delete("/medicalRecord/Marie/Smith"))
                 .andExpect(status().isNoContent());
     }
 

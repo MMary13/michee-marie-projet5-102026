@@ -43,7 +43,6 @@ class PersonControllerIT {
 
     @Test
     void should_create_person() throws Exception {
-
         String requestBody = """
                 {
                     "firstName": "Jean",
@@ -55,7 +54,6 @@ class PersonControllerIT {
                     "email": "jean@example.com"
                 }
                 """;
-
         mockMvc.perform(post("/person")
                         .contentType(MediaType.APPLICATION_JSON)
                         .content(requestBody))
@@ -71,11 +69,10 @@ class PersonControllerIT {
 
     @Test
     void should_update_existing_person() throws Exception {
-
         String requestBody = """
                 {
                     "firstName": "Marie",
-                    "lastName": "Michee",
+                    "lastName": "Smith",
                     "address": "20 rue Victor Hugo",
                     "city": "Rennes",
                     "zip": "35000",
@@ -83,20 +80,18 @@ class PersonControllerIT {
                     "email": "michee@example.com"
                 }
                 """;
-
         mockMvc.perform(put("/person")
                         .contentType(MediaType.APPLICATION_JSON)
                         .content(requestBody))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.firstName").value("Marie"))
-                .andExpect(jsonPath("$.lastName").value("Michee"))
+                .andExpect(jsonPath("$.lastName").value("Smith"))
                 .andExpect(jsonPath("$.city").value("Rennes"));
     }
 
     @Test
     void should_return_notFound_when_updating_non_existing_person()
             throws Exception {
-
         String requestBody = """
                 {
                     "firstName": "Unknown",
@@ -108,7 +103,6 @@ class PersonControllerIT {
                     "email": "unknown@example.com"
                 }
                 """;
-
         mockMvc.perform(put("/person")
                         .contentType(MediaType.APPLICATION_JSON)
                         .content(requestBody))
@@ -117,15 +111,13 @@ class PersonControllerIT {
 
     @Test
     void should_delete_existing_person() throws Exception {
-
-        mockMvc.perform(delete("/person/Marie/Michee"))
+        mockMvc.perform(delete("/person/Marie/Smith"))
                 .andExpect(status().isNoContent());
     }
 
     @Test
     void should_return_notFound_when_deleting_non_existing_person()
             throws Exception {
-
         mockMvc.perform(delete("/person/Unknown/Person"))
                 .andExpect(status().isNotFound());
     }
@@ -133,7 +125,6 @@ class PersonControllerIT {
     @Test
     void should_return_badRequest_when_creating_person_with_invalid_data()
             throws Exception {
-
         String requestBody = """
                 {
                     "firstName": "",
