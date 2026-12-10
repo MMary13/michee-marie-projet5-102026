@@ -4,6 +4,8 @@ import com.oc.projet5webapp.dto.*;
 import com.oc.projet5webapp.model.FireStation;
 import com.oc.projet5webapp.model.MedicalRecord;
 import com.oc.projet5webapp.model.Person;
+import org.apache.logging.log4j.LogManager;
+import org.apache.logging.log4j.Logger;
 import org.springframework.stereotype.Service;
 
 import java.time.LocalDate;
@@ -13,6 +15,8 @@ import java.util.stream.Collectors;
 
 @Service
 public class AlertService {
+
+    private static final Logger logger = LogManager.getLogger(AlertService.class);
 
     private final PersonService personService;
     private final MedicalRecordService medicalRecordService;
@@ -33,9 +37,16 @@ public class AlertService {
      * along with a list of adult living there too.
      */
     public ChildAlertResponse getChildrenFromAddress(String address) {
-
+        logger.info("Retrieving children and members of a house");
         List<Person> persons = personService.getPersons(address);
+        if (persons.isEmpty()) {
+            logger.debug("No persons found for this address");
+            return null;
+        }
         List<MedicalRecord> medicalRecords = medicalRecordService.getMedicalRecords();
+
+        logger.debug("Found {} persons at the requested address", persons.size());
+
         List<ChildInfo> childrenInfos = new ArrayList<>();
         List<String> otherHouseMembers = new ArrayList<>();
 
@@ -54,6 +65,8 @@ public class AlertService {
                 otherHouseMembers.add(person.getFirstName() + " " + person.getLastName());
             }
         }
+        logger.debug("Child alert completed: {} children and {} other household members",
+                childrenInfos.size(), otherHouseMembers.size());
         return new ChildAlertResponse(childrenInfos, otherHouseMembers);
     }
 
@@ -64,10 +77,14 @@ public class AlertService {
      * @return an email list.
      */
     public List<String> getCommunityEmails(String city) {
-
-        return personService.getPersonsByCity(city).stream()
+        logger.info("Retrieving community emails");
+        List<String> emails = personService.getPersonsByCity(city).stream()
                 .map(Person::getEmail)
                 .toList();
+
+        logger.debug("Community email retrieval completed: {} emails found", emails.size());
+
+        return emails;
     }
 
     /**
@@ -77,17 +94,21 @@ public class AlertService {
      * @return a phone number list.
      */
     public List<String> getPhoneNumbers(int fireStationNumber) {
+        logger.info("Retrieving phone numbers for fire station {}", fireStationNumber);
         List<String> phoneNumbers = new ArrayList<>();
-
         List<String> addresses = fireStationService.getStationAddresses(fireStationNumber);
+
+        logger.debug("Found {} addresses covered by fire station {}", addresses.size(), fireStationNumber);
+
         // get a list of persons for these addresses
         List<Person> persons = addresses.stream()
                 .flatMap(address -> personService.getPersons(address).stream())
                 .toList();
 
         for (Person person : persons) {
-            phoneNumbers.add(person.getFirstName() + " " + person.getLastName());
+            phoneNumbers.add(person.getPhone());
         }
+        logger.debug("Phone number retrieval completed: {} numbers found", phoneNumbers.size());
         return phoneNumbers;
     }
 
@@ -98,11 +119,14 @@ public class AlertService {
      * @return a FireResponse, containing teh fire station number and a list of people associated to this address.
      */
     public FireResponse getPersons(String address) {
+        logger.info("Retrieving persons and fire station information");
         FireResponse fireResponse = new FireResponse();
         Optional<FireStation> fireStation = fireStationService.getFireStation(address);
         if (fireStation.isPresent()) {
-            fireResponse.setFireStationNumber(fireResponse.getFireStationNumber());
+            fireResponse.setFireStationNumber(fireStation.get().getStation());
             List<Person> persons = personService.getPersons(address);
+            logger.debug("Found {} persons at the requested address", persons.size());
+
             List<PersonInfo> personInfos = new ArrayList<>();
             for (Person person : persons) {
                 PersonInfo personInfo = new PersonInfo();
@@ -114,26 +138,34 @@ public class AlertService {
                     int age = Period.between(medicalRecord.get().getBirthdate(), LocalDate.now()).getYears();
                     personInfo.setAge(age);
                     personInfo.setMedicalHistory(new MedicalHistory(medicalRecord.get().getMedications(), medicalRecord.get().getAllergies()));
+                }else {
+                    logger.debug("No medical record found for a person");
                 }
                 personInfos.add(personInfo);
             }
             fireResponse.setPersons(personInfos);
+        } else {
+            logger.debug("No fire station found for the requested address");
         }
+        logger.debug("Fire response retrieval completed");
         return fireResponse;
     }
 
     public Map<String, List<PersonInfo>> getPersonsInfoForFloodAlert(List<Integer> stationsNumbers) {
+        logger.info("Retrieving persons for flood alert for {} fire stations", stationsNumbers.size());
         // retrieve all addresses concerned by the stations
         Set<String> allAddresses = new HashSet<>();
         for (Integer stationNumber : stationsNumbers) {
             List<String> addresses = fireStationService.getStationAddresses(stationNumber);
             allAddresses.addAll(addresses);
         }
+        logger.debug("Found {} distinct addresses for flood alert", allAddresses.size());
 
         // retrieve all persons living at these addresses
         List<Person> persons = allAddresses.stream()
                 .flatMap(address -> personService.getPersons(address).stream())
                 .toList();
+        logger.debug("Found {} persons concerned by flood alert", persons.size());
 
         // group persons by address and map them to PersonInfo
         return persons.stream()
@@ -148,10 +180,14 @@ public class AlertService {
     }
 
     public List<PersonInfo> getPersonsInfoByLastName(String lastName) {
+        logger.info("Retrieving persons information by last name");
 
-        return personService.getPersonsByLastName(lastName).stream()
+        List<PersonInfo> personsInfo = personService.getPersonsByLastName(lastName).stream()
                 .map(this::mapToPersonAllInfo)
                 .toList();
+        logger.info("Person information retrieval completed: {} persons found", personsInfo.size());
+
+        return personsInfo;
     }
 
     private PersonInfo mapToPersonInfo(Person person) {

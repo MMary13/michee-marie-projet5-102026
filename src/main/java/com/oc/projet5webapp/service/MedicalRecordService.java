@@ -1,9 +1,13 @@
 package com.oc.projet5webapp.service;
 
 
+import com.oc.projet5webapp.dto.MedicalRecordRequest;
+import com.oc.projet5webapp.mappers.MedicalRecordMapper;
 import com.oc.projet5webapp.model.MedicalRecord;
 import com.oc.projet5webapp.model.Person;
 import jakarta.annotation.Nonnull;
+import org.apache.logging.log4j.LogManager;
+import org.apache.logging.log4j.Logger;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.stereotype.Service;
 import tools.jackson.core.type.TypeReference;
@@ -23,13 +27,18 @@ import java.util.Optional;
 @Service
 public class MedicalRecordService {
 
+    private static final Logger logger = LogManager.getLogger(MedicalRecordService.class);
 
     private final ObjectMapper objectMapper;
 
+    private final MedicalRecordMapper medicalRecordMapper;
+
     private final Path dataFile;
 
-    public MedicalRecordService(ObjectMapper objectMapper, @Value("${app.data-file}") String dataFilePath) {
+    public MedicalRecordService(ObjectMapper objectMapper, MedicalRecordMapper medicalRecordMapper,
+                                @Value("${app.data-file}") String dataFilePath) {
         this.objectMapper = objectMapper;
+        this.medicalRecordMapper = medicalRecordMapper;
         this.dataFile = Path.of(dataFilePath);
     }
 
@@ -37,21 +46,26 @@ public class MedicalRecordService {
      * Adds a medical record to the JSON data file.
      * Existing medical records and other JSON properties are preserved.
      *
-     * @param medicalRecord the medical record to add
+     * @param medicalRecordRequest the medical record to add
      * @return the added medical record
      * @throws NullPointerException if medical record is null
      */
-    public MedicalRecord addMedicalrecord(MedicalRecord medicalRecord) {
+    public MedicalRecord addMedicalrecord(MedicalRecordRequest medicalRecordRequest) {
+        logger.debug("Adding a new medical record");
         //Validate medical record
-        Objects.requireNonNull(medicalRecord, "Medical record must not be null");
+        Objects.requireNonNull(medicalRecordRequest, "Medical record must not be null");
 
         // read file
         List<MedicalRecord> medicalRecords = readMedicalRecords();
+        logger.debug("Retrieved {} existing medical records", medicalRecords.size());
+
         // add the new medical record
+        MedicalRecord medicalRecord = medicalRecordMapper.toMedicalRecord(medicalRecordRequest);
         medicalRecords.add(medicalRecord);
 
         // update dataFile
         updateMedicalRecordInNodeFile(medicalRecords);
+        logger.debug("Medical record successfully added. Total records: {}", medicalRecords.size());
         return medicalRecord;
     }
 
@@ -61,11 +75,13 @@ public class MedicalRecordService {
      * @return List<MedicalRecord>
      */
     public List<MedicalRecord> getMedicalRecords() {
+        logger.debug("Retrieving all medical records");
         return readMedicalRecords();
     }
 
 
     public Optional<Integer> getAge(Person person, List<MedicalRecord> medicalRecords) {
+        logger.debug("Calculating person's age from medical records");
 
         return medicalRecords.stream()
                 .filter(medRecord ->
@@ -81,20 +97,26 @@ public class MedicalRecordService {
      * Updates an existing medical record.
      * The lastname and firstname can't be changed
      *
-     * @param medicalRecord the medical record containing the updated data
+     * @param medicalRecordRequest the medical record containing the updated data
      * @return an Optional containing the updated medical record,
      * or an empty Optional if no matching medical record exists
      * @throws NullPointerException if medical record is null
      */
-    public Optional<MedicalRecord> updateMedicalRecord(@Nonnull MedicalRecord medicalRecord) {
+    public Optional<MedicalRecord> updateMedicalRecord(@Nonnull MedicalRecordRequest medicalRecordRequest) {
+        logger.debug("Updating an existing medical record");
+
         //Validate medical Record
-        Objects.requireNonNull(medicalRecord, "Medical record must not be null");
+        Objects.requireNonNull(medicalRecordRequest, "Medical record must not be null");
         // Read file
         List<MedicalRecord> medicalRecords = readMedicalRecords();
 
+        //Mapping
+        MedicalRecord medicalRecord = medicalRecordMapper.toMedicalRecord(medicalRecordRequest);
+
         // Search for the medical record to update
-        Optional<MedicalRecord> existingMedicalRecord = findMedicalRecord(medicalRecord.getFirstName(), medicalRecord.getLastName());
+        Optional<MedicalRecord> existingMedicalRecord = findMedicalRecord(medicalRecord.getFirstName(), medicalRecord.getLastName(),medicalRecords);
         if (existingMedicalRecord.isEmpty()) {
+            logger.debug("No matching medical record found for update");
             return Optional.empty();
         }
         // Update the medical record in the list
@@ -105,7 +127,7 @@ public class MedicalRecordService {
 
         //Update file
         updateMedicalRecordInNodeFile(medicalRecords);
-
+        logger.debug("Medical record successfully updated");
         return Optional.of(medicalRecordToUpdate);
     }
 
@@ -117,43 +139,56 @@ public class MedicalRecordService {
      * @return true if a medical record was deleted, false if no matching medical record exists
      */
     public boolean deleteMedicalRecord(String firstName, String lastName) {
+        logger.debug("Deleting a medical record");
         // Read file
         List<MedicalRecord> medicalRecords = readMedicalRecords();
 
         // Search for the medical record
-        Optional<MedicalRecord> existingMedicalRecord = findMedicalRecord(firstName, lastName);
+        Optional<MedicalRecord> existingMedicalRecord = findMedicalRecord(firstName, lastName, medicalRecords);
 
         // Return false if the medical record to be deleted isn't found in the file
         if (existingMedicalRecord.isEmpty()) {
+            logger.debug("No matching medical record found for deletion");
             return false;
         }
         // Remove the medical record
         medicalRecords.remove(existingMedicalRecord.get());
         //Update file
         updateMedicalRecordInNodeFile(medicalRecords);
+        logger.debug("Medical record successfully deleted");
         return true;
     }
 
-    public Optional<MedicalRecord> findMedicalRecord(
+    private Optional<MedicalRecord> findMedicalRecord(
             String firstName,
-            String lastName) {
-        List<MedicalRecord> medicalRecords = readMedicalRecords();
-
-        return medicalRecords.stream()
-                .filter(m -> Objects.equals(
-                        m.getFirstName(), firstName)
-                        && Objects.equals(
-                        m.getLastName(), lastName))
+            String lastName, List<MedicalRecord> medicalRecords) {
+        logger.debug("Searching for a medical record");
+        Optional<MedicalRecord> result = medicalRecords.stream()
+                .filter(m -> Objects.equals(m.getFirstName(), firstName)
+                        && Objects.equals(m.getLastName(), lastName))
                 .findFirst();
+
+        logger.debug("Medical record search completed. Found: {}", result.isPresent());
+
+        return result;
     }
 
+    public Optional<MedicalRecord> findMedicalRecord(String firstName, String lastName) {
+        List<MedicalRecord> medicalRecords = readMedicalRecords();
+        return findMedicalRecord(firstName, lastName, medicalRecords);
+    }
+
+
     private List<MedicalRecord> readMedicalRecords() {
+        logger.debug("Reading medical records from data file");
         List<MedicalRecord> medicalRecords;
 
         // read the file and get the medical records node
         JsonNode rootJson = objectMapper.readTree(dataFile.toFile());
         JsonNode medicalRecordsNode = rootJson.get("medicalrecords");
         if (medicalRecordsNode == null || !medicalRecordsNode.isArray()) {
+            logger.debug("Medical records node is missing or is not an array");
+
             return new ArrayList<>();
         }
 
@@ -163,11 +198,12 @@ public class MedicalRecordService {
                 new TypeReference<>() {
                 }
         );
-
+        logger.debug("Successfully read {} medical records", medicalRecords.size());
         return medicalRecords;
     }
 
     private void updateMedicalRecordInNodeFile(List<MedicalRecord> medicalRecords) {
+        logger.debug("Updating medical records in data file");
         File file = dataFile.toFile();
         JsonNode root = objectMapper.readTree(file);
         ObjectNode rootObject = (ObjectNode) root;
@@ -177,5 +213,6 @@ public class MedicalRecordService {
         objectMapper
                 .writerWithDefaultPrettyPrinter()
                 .writeValue(file, root);
+        logger.debug("Data file successfully updated");
     }
 }

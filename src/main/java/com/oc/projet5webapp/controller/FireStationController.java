@@ -1,5 +1,6 @@
 package com.oc.projet5webapp.controller;
 
+import com.oc.projet5webapp.dto.FireStationRequest;
 import com.oc.projet5webapp.dto.FireStationResponse;
 import com.oc.projet5webapp.model.FireStation;
 import com.oc.projet5webapp.service.FireStationService;
@@ -43,14 +44,14 @@ public class FireStationController {
     /**
      * Create a new fire station.
      *
-     * @param fireStation the fire station to create, provided in the request body
+     * @param fireStationRequest the fire station to create, provided in the request body
      * @return a ResponseEntity containing the created fire station with HTTP status 200 OK
      */
     @PostMapping
-    public ResponseEntity<FireStation> createFireStation(@Valid @RequestBody FireStation fireStation) {
+    public ResponseEntity<FireStation> createFireStation(@Valid @RequestBody FireStationRequest fireStationRequest) {
 
         logger.info("POST /firestation - Request received");
-        FireStation newFireStation = fireStationService.addFirestation(fireStation);
+        FireStation newFireStation = fireStationService.addFirestation(fireStationRequest);
         logger.info("POST /firestation - Fire station successfully created");
         return ResponseEntity.ok(newFireStation);
     }
@@ -60,15 +61,15 @@ public class FireStationController {
     /**
      * Update the fire station number of an existing fire station.
      *
-     * @param fireStation the fire station to update
+     * @param fireStationRequest the fire station to update
      * @return a ResponseEntity containing the updated fire station
      *         with HTTP status 200 OK, or an empty response
      *         with HTTP status 404 Not Found if the fire station does not exist
      */
     @PutMapping
-    public ResponseEntity<FireStation> updateFireStation(@Valid @RequestBody FireStation fireStation) {
+    public ResponseEntity<FireStation> updateFireStation(@Valid @RequestBody FireStationRequest fireStationRequest) {
         logger.info("PUT /firestation - Request received");
-        Optional<FireStation> updatedFireStation = fireStationService.updateFireStation(fireStation);
+        Optional<FireStation> updatedFireStation = fireStationService.updateFireStation(fireStationRequest);
         if (updatedFireStation.isEmpty()) {
             logger.info("PUT /firestation - Fire station not found");
             return ResponseEntity.notFound().build();

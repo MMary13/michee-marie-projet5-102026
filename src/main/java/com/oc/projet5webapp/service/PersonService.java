@@ -1,7 +1,11 @@
 package com.oc.projet5webapp.service;
 
+import com.oc.projet5webapp.dto.PersonRequest;
+import com.oc.projet5webapp.mappers.PersonMapper;
 import com.oc.projet5webapp.model.Person;
 import jakarta.annotation.Nonnull;
+import org.apache.logging.log4j.LogManager;
+import org.apache.logging.log4j.Logger;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.stereotype.Service;
 import tools.jackson.core.type.TypeReference;
@@ -19,12 +23,17 @@ import java.util.Optional;
 @Service
 public class PersonService {
 
+    private static final Logger logger = LogManager.getLogger(PersonService.class);
+
     private final ObjectMapper objectMapper;
+
+    private final PersonMapper personMapper;
 
     private final Path dataFile;
 
-    public PersonService(ObjectMapper objectMapper, @Value("${app.data-file}") String dataFilePath) {
+    public PersonService(ObjectMapper objectMapper, PersonMapper personMapper, @Value("${app.data-file}") String dataFilePath) {
         this.objectMapper = objectMapper;
+        this.personMapper = personMapper;
         this.dataFile = Path.of(dataFilePath);
     }
 
@@ -32,50 +41,59 @@ public class PersonService {
      * Adds a person to the JSON data file.
      * Existing persons and other JSON properties are preserved.
      *
-     * @param person the person to add
+     * @param personRequest the person to add
      * @return the added person
      * @throws NullPointerException if person is null
      */
-    public Person addPerson(@Nonnull Person person) {
+    public Person addPerson(@Nonnull PersonRequest personRequest) {
+        logger.debug("Adding a person");
         //Validate person
-        Objects.requireNonNull(person, "Person must not be null");
+        Objects.requireNonNull(personRequest, "Person must not be null");
 
         // read file
         List<Person> persons = readPersons();
+        logger.debug("Number of existing persons: {}", persons.size());
 
         // add the new person
+        Person person = personMapper.toPerson(personRequest);
         persons.add(person);
-
         // Update file
         updatePersonsNodeInFile(persons);
+        logger.debug("Person successfully added. Total persons: {}", persons.size());
 
         return person;
     }
 
     /**
-     * Get list of persons filter by an address from JSON data file.
+     * Get list of persons concerned by an address from JSON data file.
      *
-     * @param address the address to filter on
-     * @return the list of filtered persons
+     * @param address the address to search on
+     * @return the list of concerned persons
      */
     public List<Person> getPersons(String address) {
+        logger.debug("Retrieving persons by address");
         List<Person> persons = readPersons();
-        return persons.stream()
+        List<Person> result = persons.stream()
                 .filter(person -> person.getAddress().equalsIgnoreCase(address))
                 .toList();
+        logger.debug("Number of persons found: {} for the address: {}", result.size(),address);
+        return result;
     }
 
     /**
-     * Get list of persons filter by a last name from JSON data file.
+     * Get list of persons concerned by a last name from JSON data file.
      *
-     * @param lastName to filter on
-     * @return the list of filtered persons
+     * @param lastName to search on
+     * @return the list of concerned persons
      */
     public List<Person> getPersonsByLastName(String lastName) {
+        logger.debug("Retrieving persons by last name");
         List<Person> persons = readPersons();
-        return persons.stream()
+        List<Person> result = persons.stream()
                 .filter(person -> person.getLastName().equalsIgnoreCase(lastName))
                 .toList();
+        logger.debug("Number of persons found: {} for the last name: {}", result.size(),lastName);
+        return result;
     }
 
     /**
@@ -85,10 +103,13 @@ public class PersonService {
      * @return the list of filtered persons
      */
     public List<Person> getPersonsByCity(String city) {
+        logger.debug("Retrieving persons by city");
         List<Person> persons = readPersons();
-        return persons.stream()
+        List<Person> result = persons.stream()
                 .filter(person -> person.getCity().equalsIgnoreCase(city))
                 .toList();
+        logger.debug("Number of persons found: {} for the city: {}", result.size(),city);
+        return result;
     }
 
     /**
@@ -96,21 +117,25 @@ public class PersonService {
      * The first name and last name are used to identify the person
      * and remain unchanged.
      *
-     * @param person the person containing the updated information
+     * @param personRequest the person containing the updated information
      * @return an Optional containing the updated person,
      *         or an empty Optional if no matching person exists
      * @throws NullPointerException if person is null
      */
-    public Optional<Person> updatePerson(@Nonnull Person person) {
+    public Optional<Person> updatePerson(@Nonnull PersonRequest personRequest) {
+        logger.debug("Updating a person");
         //Validate person
-        Objects.requireNonNull(person, "Person must not be null");
+        Objects.requireNonNull(personRequest, "Person must not be null");
         // Read file
         List<Person> persons = readPersons();
 
+        // Mapping
+        Person person = personMapper.toPerson(personRequest);
         // Search for the person
         Optional<Person> existingPerson = findPerson(persons, person.getFirstName(), person.getLastName());
 
         if (existingPerson.isEmpty()) {
+            logger.debug("Person not found. Update cancelled");
             return Optional.empty();
         }
         // Update the person in the list
@@ -119,10 +144,11 @@ public class PersonService {
         personToUpdate.setCity(person.getCity());
         personToUpdate.setZip(person.getZip());
         personToUpdate.setPhone(person.getPhone());
+        personToUpdate.setEmail(person.getEmail());
 
         //Update file
         updatePersonsNodeInFile(persons);
-
+        logger.debug("Person successfully updated");
         return Optional.of(personToUpdate);
     }
 
@@ -135,6 +161,7 @@ public class PersonService {
      * @return true if a person was deleted, false if no matching person exists
      */
     public boolean deletePerson(String firstName, String lastName) {
+        logger.debug("Deleting a person");
         // Read file
         List<Person> persons = readPersons();
 
@@ -143,12 +170,14 @@ public class PersonService {
 
         // Return false if the person to be deleted isn't found in the file
         if (existingPerson.isEmpty()) {
+            logger.debug("Person not found. Deletion cancelled");
             return false;
         }
         // Remove the person
         persons.remove(existingPerson.get());
         //Update file
         updatePersonsNodeInFile(persons);
+        logger.debug("Person successfully deleted");
         return true;
     }
 
@@ -168,12 +197,13 @@ public class PersonService {
 
 
     private List<Person> readPersons() {
+        logger.debug("Reading persons from data file");
         List<Person> persons;
-
         // read the file and get the persons node
         JsonNode rootJson = objectMapper.readTree(dataFile.toFile());
         JsonNode personsNode = rootJson.get("persons");
         if (personsNode == null || !personsNode.isArray()) {
+            logger.debug("Persons node is missing or is not an array");
             return new ArrayList<>();
         }
 
@@ -183,10 +213,12 @@ public class PersonService {
                 new TypeReference<>() {
                 }
         );
+        logger.debug("Number of persons read: {}", persons.size());
         return persons;
     }
 
     private void updatePersonsNodeInFile(List<Person> persons) {
+        logger.debug("Updating persons in data file");
         File file = dataFile.toFile();
         JsonNode root = objectMapper.readTree(file);
         ObjectNode rootObject = (ObjectNode) root;
@@ -196,7 +228,7 @@ public class PersonService {
         objectMapper
                 .writerWithDefaultPrettyPrinter()
                 .writeValue(file, root);
-
+        logger.debug("Persons successfully saved to data file");
     }
 
 }

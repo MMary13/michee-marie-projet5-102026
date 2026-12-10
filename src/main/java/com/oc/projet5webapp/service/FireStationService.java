@@ -1,11 +1,15 @@
 package com.oc.projet5webapp.service;
 
 import com.oc.projet5webapp.dto.FireStationPerson;
+import com.oc.projet5webapp.dto.FireStationRequest;
 import com.oc.projet5webapp.dto.FireStationResponse;
+import com.oc.projet5webapp.mappers.FireStationMapper;
 import com.oc.projet5webapp.model.FireStation;
 import com.oc.projet5webapp.model.MedicalRecord;
 import com.oc.projet5webapp.model.Person;
 import jakarta.annotation.Nonnull;
+import org.apache.logging.log4j.LogManager;
+import org.apache.logging.log4j.Logger;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.stereotype.Service;
 import tools.jackson.core.type.TypeReference;
@@ -20,39 +24,51 @@ import java.util.*;
 @Service
 public class FireStationService {
 
+    private static final Logger logger = LogManager.getLogger(FireStationService.class);
+
     private final ObjectMapper objectMapper;
+    private final FireStationMapper fireStationMapper;
     private final PersonService personService;
     private final MedicalRecordService medicalRecordService;
     private final Path dataFile;
 
 
-    public FireStationService(ObjectMapper objectMapper, PersonService personService,
-                              MedicalRecordService medicalRecordService, @Value("${app.data-file}") String dataFilePath) {
+    public FireStationService(ObjectMapper objectMapper, FireStationMapper fireStationMapper,
+                              PersonService personService,
+                              MedicalRecordService medicalRecordService,
+                              @Value("${app.data-file}") String dataFilePath) {
 
         this.objectMapper = objectMapper;
+        this.fireStationMapper = fireStationMapper;
         this.personService = personService;
         this.medicalRecordService = medicalRecordService;
         this.dataFile = Path.of(dataFilePath);
     }
 
     /**
-     *Get all persons covered by a fire station, along with the number of adults and children.
+     * Get all persons covered by a fire station, along with the number of adults and children.
      *
      * @param stationNumber the fire station number
      * @return a FireStationResponse containing the persons covered by the station,
-     *         the adult count and the child count
+     * the adult count and the child count
      */
     public FireStationResponse getPersonsForOneStation(int stationNumber) {
+        logger.debug("Retrieving persons covered by fire station {}", stationNumber);
+
         // get the addresses from the station number
         List<String> addresses = getStationAddresses(stationNumber);
+
         // get a list of persons for these addresses
         List<Person> persons = addresses.stream()
                 .flatMap(address -> personService.getPersons(address).stream())
                 .toList();
+        logger.debug("Retrieved {} persons covered by the fire station", persons.size());
+
 
         // get all medical records
         List<MedicalRecord> medicalRecords = medicalRecordService.getMedicalRecords();
         List<FireStationPerson> stationPersons = new ArrayList<>();
+        logger.debug("Retrieved {} medical records for age calculation", medicalRecords.size());
 
         int unknownCount = 0;
         int adultCount = 0;
@@ -69,15 +85,15 @@ public class FireStationService {
 
             Optional<Integer> age = medicalRecordService.getAge(person, medicalRecords);
 
-            if(age.isEmpty()){
+            if (age.isEmpty()) {
                 unknownCount++;
-            }
-            else if (age.get() <= 18) {
+            } else if (age.get() <= 18) {
                 childCount++;
             } else {
                 adultCount++;
             }
         }
+        logger.debug("Age classification completed - Adults: {}, Children: {}, Unknown: {}", adultCount, childCount, unknownCount);
         return new FireStationResponse(stationPersons, adultCount, childCount, unknownCount);
     }
 
@@ -85,38 +101,48 @@ public class FireStationService {
      * Adds a fire station to the JSON data file.
      * Existing fire stations and other JSON properties are preserved.
      *
-     * @param fireStation the fire station to add
+     * @param fireStationRequest the fire station to add
      * @return the added fire station
      * @throws NullPointerException if fire station is null
      */
-    public FireStation addFirestation(FireStation fireStation) {
+    public FireStation addFirestation(FireStationRequest fireStationRequest) {
+        logger.debug("Adding a new fire station");
+
         //Validate fire station
-        Objects.requireNonNull(fireStation, "Fire station must not be null");
+        Objects.requireNonNull(fireStationRequest, "Fire station must not be null");
 
         // read file
         List<FireStation> fireStations = readFireStations();
-        // add the fire station
-        fireStations.add(fireStation);
+        logger.debug("Retrieved {} existing fire stations", fireStations.size());
 
+        // add the fire station
+        FireStation fireStation = fireStationMapper.toFireStation(fireStationRequest);
+        fireStations.add(fireStation);
         // update dataFile
         updateFireStationInNodeFile(fireStations);
+        logger.debug("Fire station successfully added. Total stations: {}", fireStations.size());
+
         return fireStation;
     }
 
     /**
      * Updates an existing fire station's number station
      *
-     * @param fireStation the fire station containing the updated number station
+     * @param fireStationRequest the fire station containing the updated number station
      * @return an Optional containing the updated fire station,
      * or an empty Optional if no matching fire station exists
      * @throws NullPointerException if fire station is null
      */
-    public Optional<FireStation> updateFireStation(@Nonnull FireStation fireStation) {
+    public Optional<FireStation> updateFireStation(@Nonnull FireStationRequest fireStationRequest) {
+        logger.debug("Updating an existing fire station");
+
         //Validate fire station
-        Objects.requireNonNull(fireStation, "Fire station must not be null");
+        Objects.requireNonNull(fireStationRequest, "Fire station must not be null");
         // Read file
         List<FireStation> fireStations = readFireStations();
 
+        // Mapping
+        FireStation fireStation = fireStationMapper.toFireStation(fireStationRequest);
         // Search for the fire station
         Optional<FireStation> existingFireStation = fireStations.stream()
                 .filter(f -> Objects.equals(
@@ -124,6 +150,7 @@ public class FireStationService {
                 .findFirst();
 
         if (existingFireStation.isEmpty()) {
+            logger.debug("No matching fire station found for update");
             return Optional.empty();
         }
         // Update the fire station in the list
@@ -132,6 +159,7 @@ public class FireStationService {
 
         //Update file
         updateFireStationInNodeFile(fireStations);
+        logger.debug("Fire station successfully updated");
 
         return Optional.of(fireStationToUpdate);
     }
@@ -144,6 +172,8 @@ public class FireStationService {
      * @return true if a fire station was deleted, false if no matching fire station exists
      */
     public boolean deleteFireStation(String address, int stationNumber) {
+        logger.debug("Deleting fire station with station number: {}", stationNumber);
+
         // Read file
         List<FireStation> fireStations = readFireStations();
 
@@ -152,12 +182,14 @@ public class FireStationService {
 
         // Return false if the fire station to be deleted isn't found in the file
         if (existingFireStation.isEmpty()) {
+            logger.debug("No matching fire station found for deletion");
             return false;
         }
         // Remove the fire station
         fireStations.remove(existingFireStation.get());
         //Update file
         updateFireStationInNodeFile(fireStations);
+        logger.debug("Fire station successfully deleted");
         return true;
     }
 
@@ -165,6 +197,7 @@ public class FireStationService {
             List<FireStation> fireStations,
             String address,
             int station) {
+        logger.debug("Searching for a fire station");
 
         return fireStations.stream()
                 .filter(f -> Objects.equals(
@@ -175,12 +208,14 @@ public class FireStationService {
     }
 
     private List<FireStation> readFireStations() {
+        logger.debug("Reading fire stations from data file");
         List<FireStation> fireStations;
 
         // read the file and get the fire stations node
         JsonNode rootJson = objectMapper.readTree(dataFile.toFile());
         JsonNode fireStationsNode = rootJson.get("firestations");
         if (fireStationsNode == null || !fireStationsNode.isArray()) {
+            logger.debug("Fire stations node is missing or is not an array");
             return new ArrayList<>();
         }
 
@@ -190,11 +225,12 @@ public class FireStationService {
                 new TypeReference<>() {
                 }
         );
-
+        logger.debug("Successfully read {} fire stations", fireStations.size());
         return fireStations;
     }
 
     private void updateFireStationInNodeFile(List<FireStation> fireStations) {
+        logger.debug("Updating fire stations in data file");
         File file = dataFile.toFile();
         JsonNode root = objectMapper.readTree(file);
         ObjectNode rootObject = (ObjectNode) root;
@@ -204,24 +240,32 @@ public class FireStationService {
         objectMapper
                 .writerWithDefaultPrettyPrinter()
                 .writeValue(file, root);
+        logger.debug("Data file successfully updated");
     }
 
     public List<String> getStationAddresses(int stationNumber) {
+        logger.debug("Retrieving addresses for fire station {}", stationNumber);
         List<FireStation> fireStations = readFireStations();
 
-        return fireStations.stream()
+        List<String> addresses = fireStations.stream()
                 .filter(f -> Objects.equals(f.getStation(), stationNumber))
                 .map(FireStation::getAddress)
                 .distinct()
                 .toList();
+        logger.debug("Found {} distinct addresses for fire station {}", addresses.size(), stationNumber);
+
+        return addresses;
     }
 
     public Optional<FireStation> getFireStation(String address) {
+        logger.debug("Searching for fire station by address");
         List<FireStation> fireStations = readFireStations();
 
-        return fireStations.stream()
+        Optional<FireStation> fireStation = fireStations.stream()
                 .filter(f -> Objects.equals(f.getAddress(), address))
                 .findFirst();
-    }
+        logger.debug("Fire station search completed. Found: {}", fireStation.isPresent());
 
+        return fireStation;
+    }
 }

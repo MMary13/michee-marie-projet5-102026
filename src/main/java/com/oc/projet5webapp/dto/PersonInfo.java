@@ -13,7 +13,7 @@ public class PersonInfo {
 
     private String firstName;
     private String lastName;
-    private int age;
+    private Integer age;
     private String phone;
     private String email;
     private MedicalHistory medicalHistory;
