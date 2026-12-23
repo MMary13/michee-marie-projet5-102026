@@ -1,6 +1,8 @@
 package com.oc.projet5webapp.service;
 
 import com.oc.projet5webapp.dto.PersonRequest;
+import com.oc.projet5webapp.exception.ResourceAlreadyExistsException;
+import com.oc.projet5webapp.exception.ResourceNotFoundException;
 import com.oc.projet5webapp.mappers.PersonMapper;
 import com.oc.projet5webapp.model.Person;
 import jakarta.annotation.Nonnull;
@@ -43,16 +45,22 @@ public class PersonService {
      *
      * @param personRequest the person to add
      * @return the added person
-     * @throws NullPointerException if person is null
      */
     public Person addPerson(@Nonnull PersonRequest personRequest) {
         logger.debug("Adding a person");
-        //Validate person
-        Objects.requireNonNull(personRequest, "Person must not be null");
-
         // read file
         List<Person> persons = readPersons();
         logger.debug("Number of existing persons: {}", persons.size());
+
+        // check if the person doesn't already exist
+        boolean alreadyExists = persons.stream()
+                .anyMatch(person ->
+                        person.getFirstName().equalsIgnoreCase(personRequest.getFirstName())
+                                && person.getLastName().equalsIgnoreCase(personRequest.getLastName()));
+        if (alreadyExists) {
+            throw new ResourceAlreadyExistsException(
+                    "Person already exists: " + personRequest.getFirstName() + " " + personRequest.getLastName());
+        }
 
         // add the new person
         Person person = personMapper.toPerson(personRequest);
@@ -76,7 +84,7 @@ public class PersonService {
         List<Person> result = persons.stream()
                 .filter(person -> person.getAddress().equalsIgnoreCase(address))
                 .toList();
-        logger.debug("Number of persons found: {} for the address: {}", result.size(),address);
+        logger.debug("Number of persons found: {} for the address: {}", result.size(), address);
         return result;
     }
 
@@ -92,7 +100,7 @@ public class PersonService {
         List<Person> result = persons.stream()
                 .filter(person -> person.getLastName().equalsIgnoreCase(lastName))
                 .toList();
-        logger.debug("Number of persons found: {} for the last name: {}", result.size(),lastName);
+        logger.debug("Number of persons found: {} for the last name: {}", result.size(), lastName);
         return result;
     }
 
@@ -108,7 +116,7 @@ public class PersonService {
         List<Person> result = persons.stream()
                 .filter(person -> person.getCity().equalsIgnoreCase(city))
                 .toList();
-        logger.debug("Number of persons found: {} for the city: {}", result.size(),city);
+        logger.debug("Number of persons found: {} for the city: {}", result.size(), city);
         return result;
     }
 
@@ -119,27 +127,27 @@ public class PersonService {
      *
      * @param personRequest the person containing the updated information
      * @return an Optional containing the updated person,
-     *         or an empty Optional if no matching person exists
+     * or an empty Optional if no matching person exists
      * @throws NullPointerException if person is null
      */
-    public Optional<Person> updatePerson(@Nonnull PersonRequest personRequest) {
+    public Person updatePerson(@Nonnull PersonRequest personRequest) {
         logger.debug("Updating a person");
-        //Validate person
-        Objects.requireNonNull(personRequest, "Person must not be null");
         // Read file
         List<Person> persons = readPersons();
 
         // Mapping
         Person person = personMapper.toPerson(personRequest);
         // Search for the person
-        Optional<Person> existingPerson = findPerson(persons, person.getFirstName(), person.getLastName());
+        Person personToUpdate = findPerson(
+                persons,
+                person.getFirstName(),
+                person.getLastName()
+        ).orElseThrow(() -> new ResourceNotFoundException(
+                "Person not found: " + person.getFirstName()
+                        + " " + person.getLastName()
+        ));
 
-        if (existingPerson.isEmpty()) {
-            logger.debug("Person not found. Update cancelled");
-            return Optional.empty();
-        }
         // Update the person in the list
-        Person personToUpdate = existingPerson.get();
         personToUpdate.setAddress(person.getAddress());
         personToUpdate.setCity(person.getCity());
         personToUpdate.setZip(person.getZip());
@@ -149,7 +157,7 @@ public class PersonService {
         //Update file
         updatePersonsNodeInFile(persons);
         logger.debug("Person successfully updated");
-        return Optional.of(personToUpdate);
+        return personToUpdate;
     }
 
 
@@ -157,7 +165,7 @@ public class PersonService {
      * Deletes a person identified by their first name and last name.
      *
      * @param firstName the first name of the person to delete
-     * @param lastName the last name of the person to delete
+     * @param lastName  the last name of the person to delete
      * @return true if a person was deleted, false if no matching person exists
      */
     public boolean deletePerson(String firstName, String lastName) {
@@ -166,15 +174,13 @@ public class PersonService {
         List<Person> persons = readPersons();
 
         // Search for the person
-        Optional<Person> existingPerson = findPerson(persons, firstName, lastName);
+        Person existingPerson = findPerson(persons, firstName, lastName)
+                .orElseThrow(() -> new ResourceNotFoundException(
+                        "Person not found: " + firstName + " " + lastName
+                ));
 
-        // Return false if the person to be deleted isn't found in the file
-        if (existingPerson.isEmpty()) {
-            logger.debug("Person not found. Deletion cancelled");
-            return false;
-        }
         // Remove the person
-        persons.remove(existingPerson.get());
+        persons.remove(existingPerson);
         //Update file
         updatePersonsNodeInFile(persons);
         logger.debug("Person successfully deleted");
@@ -182,10 +188,7 @@ public class PersonService {
     }
 
 
-    private Optional<Person> findPerson(
-            List<Person> persons,
-            String firstName,
-            String lastName) {
+    private Optional<Person> findPerson(List<Person> persons, String firstName, String lastName) {
 
         return persons.stream()
                 .filter(p -> Objects.equals(

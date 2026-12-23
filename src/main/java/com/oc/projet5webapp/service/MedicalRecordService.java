@@ -2,6 +2,8 @@ package com.oc.projet5webapp.service;
 
 
 import com.oc.projet5webapp.dto.MedicalRecordRequest;
+import com.oc.projet5webapp.exception.ResourceAlreadyExistsException;
+import com.oc.projet5webapp.exception.ResourceNotFoundException;
 import com.oc.projet5webapp.mappers.MedicalRecordMapper;
 import com.oc.projet5webapp.model.MedicalRecord;
 import com.oc.projet5webapp.model.Person;
@@ -48,19 +50,25 @@ public class MedicalRecordService {
      *
      * @param medicalRecordRequest the medical record to add
      * @return the added medical record
-     * @throws NullPointerException if medical record is null
      */
-    public MedicalRecord addMedicalrecord(MedicalRecordRequest medicalRecordRequest) {
+    public MedicalRecord addMedicalrecord(@Nonnull MedicalRecordRequest medicalRecordRequest) {
         logger.debug("Adding a new medical record");
-        //Validate medical record
-        Objects.requireNonNull(medicalRecordRequest, "Medical record must not be null");
-
         // read file
         List<MedicalRecord> medicalRecords = readMedicalRecords();
         logger.debug("Retrieved {} existing medical records", medicalRecords.size());
 
         // add the new medical record
         MedicalRecord medicalRecord = medicalRecordMapper.toMedicalRecord(medicalRecordRequest);
+
+        // check that medical record doesn't already exist
+        Optional<MedicalRecord> existingMedicalRecord = findMedicalRecord(medicalRecord.getFirstName(),
+                medicalRecord.getLastName(), medicalRecords);
+
+        if (existingMedicalRecord.isPresent()) {
+            throw new ResourceAlreadyExistsException("Medical record already exists for: " + medicalRecord.getFirstName() + " "
+                            + medicalRecord.getLastName());
+        }
+        // add new medical record
         medicalRecords.add(medicalRecord);
 
         // update dataFile
@@ -80,6 +88,11 @@ public class MedicalRecordService {
     }
 
 
+    /**
+     * Get age from Medical Records for a given person
+     *
+     * @return age of the person
+     */
     public Optional<Integer> getAge(Person person, List<MedicalRecord> medicalRecords) {
         logger.debug("Calculating person's age from medical records");
 
@@ -94,41 +107,32 @@ public class MedicalRecordService {
     }
 
     /**
-     * Updates an existing medical record.
-     * The lastname and firstname can't be changed
+     * Updates an existing medical record. The lastname and firstname can't be changed
      *
      * @param medicalRecordRequest the medical record containing the updated data
-     * @return an Optional containing the updated medical record,
-     * or an empty Optional if no matching medical record exists
-     * @throws NullPointerException if medical record is null
+     * @return the updated medical record
      */
-    public Optional<MedicalRecord> updateMedicalRecord(@Nonnull MedicalRecordRequest medicalRecordRequest) {
+    public MedicalRecord updateMedicalRecord(@Nonnull MedicalRecordRequest medicalRecordRequest) {
         logger.debug("Updating an existing medical record");
-
-        //Validate medical Record
-        Objects.requireNonNull(medicalRecordRequest, "Medical record must not be null");
         // Read file
         List<MedicalRecord> medicalRecords = readMedicalRecords();
-
         //Mapping
         MedicalRecord medicalRecord = medicalRecordMapper.toMedicalRecord(medicalRecordRequest);
-
         // Search for the medical record to update
-        Optional<MedicalRecord> existingMedicalRecord = findMedicalRecord(medicalRecord.getFirstName(), medicalRecord.getLastName(),medicalRecords);
-        if (existingMedicalRecord.isEmpty()) {
-            logger.debug("No matching medical record found for update");
-            return Optional.empty();
-        }
+        MedicalRecord medicalRecordToUpdate = findMedicalRecord(
+                medicalRecord.getFirstName(),
+                medicalRecord.getLastName(),
+                medicalRecords
+        ).orElseThrow(() -> new ResourceNotFoundException("Medical record not found for: " + medicalRecord.getFirstName() + " "
+                        + medicalRecord.getLastName()));
         // Update the medical record in the list
-        MedicalRecord medicalRecordToUpdate = existingMedicalRecord.get();
         medicalRecordToUpdate.setBirthdate(medicalRecord.getBirthdate());
         medicalRecordToUpdate.setMedications(medicalRecord.getMedications());
         medicalRecordToUpdate.setAllergies(medicalRecord.getAllergies());
-
         //Update file
         updateMedicalRecordInNodeFile(medicalRecords);
         logger.debug("Medical record successfully updated");
-        return Optional.of(medicalRecordToUpdate);
+        return medicalRecordToUpdate;
     }
 
     /**
@@ -136,27 +140,25 @@ public class MedicalRecordService {
      *
      * @param firstName the firstname of the person's medical record to delete
      * @param lastName  the lastname of the person's medical record to delete
-     * @return true if a medical record was deleted, false if no matching medical record exists
      */
-    public boolean deleteMedicalRecord(String firstName, String lastName) {
+    public void deleteMedicalRecord(@Nonnull String firstName, @Nonnull String lastName) {
         logger.debug("Deleting a medical record");
         // Read file
         List<MedicalRecord> medicalRecords = readMedicalRecords();
 
         // Search for the medical record
-        Optional<MedicalRecord> existingMedicalRecord = findMedicalRecord(firstName, lastName, medicalRecords);
-
-        // Return false if the medical record to be deleted isn't found in the file
-        if (existingMedicalRecord.isEmpty()) {
-            logger.debug("No matching medical record found for deletion");
-            return false;
-        }
+        MedicalRecord medicalRecord = findMedicalRecord(
+                firstName,
+                lastName,
+                medicalRecords
+        ).orElseThrow(() -> new ResourceNotFoundException(
+                "Medical record not found for: " + firstName + " " + lastName
+        ));
         // Remove the medical record
-        medicalRecords.remove(existingMedicalRecord.get());
+        medicalRecords.remove(medicalRecord);
         //Update file
         updateMedicalRecordInNodeFile(medicalRecords);
         logger.debug("Medical record successfully deleted");
-        return true;
     }
 
     private Optional<MedicalRecord> findMedicalRecord(

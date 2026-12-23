@@ -1,6 +1,8 @@
 package com.oc.projet5webapp.service;
 
 import com.oc.projet5webapp.dto.PersonRequest;
+import com.oc.projet5webapp.exception.ResourceAlreadyExistsException;
+import com.oc.projet5webapp.exception.ResourceNotFoundException;
 import com.oc.projet5webapp.mappers.PersonMapper;
 import com.oc.projet5webapp.model.Person;
 import org.junit.jupiter.api.BeforeEach;
@@ -13,7 +15,6 @@ import java.io.InputStream;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.List;
-import java.util.Optional;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.junit.jupiter.api.Assertions.assertThrows;
@@ -69,13 +70,16 @@ class TestPersonService {
     }
 
     @Test
-    void should_throw_exception_when_adding_null_person() {
-        NullPointerException actual = assertThrows(NullPointerException.class, () -> personService.addPerson(null));
+    void should_throw_exception_when_adding_already_existing_person() {
+        PersonRequest request = new PersonRequest(
+                "Marie", "Smith", "30 rue de Paris",
+                "Paris", "75002", "0600000004", "alice.smith@gmail.com");
 
-        assertThat(actual).hasMessage("Person must not be null");
+        ResourceAlreadyExistsException actual = assertThrows(ResourceAlreadyExistsException.class, () -> personService.addPerson(request));
+
+        assertThat(actual).hasMessage("Person already exists: Marie Smith");
         verifyNoInteractions(personMapper);
     }
-
 
     @Test
     void should_get_persons_by_address() {
@@ -140,22 +144,20 @@ class TestPersonService {
         when(personMapper.toPerson(request)).thenReturn(updatedPerson);
 
         // when
-        Optional<Person> result = personService.updatePerson(request);
+        Person result = personService.updatePerson(request);
 
         // then
-        assertThat(result).isPresent();
-        Person person = result.get();
-        assertThat(person.getFirstName()).isEqualTo("John");
-        assertThat(person.getLastName()).isEqualTo("Doe");
-        assertThat(person.getAddress()).isEqualTo("50 rue de Paris");
-        assertThat(person.getCity()).isEqualTo("Marseille");
-        assertThat(person.getZip()).isEqualTo("13001");
-        assertThat(person.getPhone()).isEqualTo("0611111111");
-        assertThat(person.getEmail()).isEqualTo("john.doe@gmail.com");
+        assertThat(result.getFirstName()).isEqualTo("John");
+        assertThat(result.getLastName()).isEqualTo("Doe");
+        assertThat(result.getAddress()).isEqualTo("50 rue de Paris");
+        assertThat(result.getCity()).isEqualTo("Marseille");
+        assertThat(result.getZip()).isEqualTo("13001");
+        assertThat(result.getPhone()).isEqualTo("0611111111");
+        assertThat(result.getEmail()).isEqualTo("john.doe@gmail.com");
     }
 
     @Test
-    void should_return_empty_when_updating_non_existing_person() throws IOException {
+    void should_throw_notFound_exception_when_updating_non_existing_person() throws IOException {
         // given
         PersonRequest request = mock(PersonRequest.class);
         Person unknownPerson = new Person(
@@ -165,20 +167,12 @@ class TestPersonService {
         String originalContent = Files.readString(dataFile);
 
         // when
-        Optional<Person> result = personService.updatePerson(request);
+        ResourceNotFoundException exception =assertThrows(ResourceNotFoundException.class, ()-> personService.updatePerson(request));
 
         // then
-        assertThat(result).isEmpty();
+        assertThat(exception.getMessage()).isEqualTo("Person not found: Unknown Person");
         // File must remain unchanged
         assertThat(Files.readString(dataFile)).isEqualTo(originalContent);
-    }
-
-    @Test
-    void should_throw_exception_when_updating_null_person() {
-        NullPointerException exception = assertThrows(NullPointerException.class, () -> personService.updatePerson(null));
-
-        assertThat(exception).hasMessage("Person must not be null");
-        verifyNoInteractions(personMapper);
     }
 
     @Test
@@ -191,15 +185,15 @@ class TestPersonService {
     }
 
     @Test
-    void should_return_false_when_deleting_non_existing_person() throws IOException {
+    void should_throw_notFound_exception_when_deleting_non_existing_person() throws IOException {
         // given
         String originalContent = Files.readString(dataFile);
 
         // when
-        boolean result = personService.deletePerson("Unknown", "Person");
+        ResourceNotFoundException exception = assertThrows(ResourceNotFoundException.class, ()-> personService.deletePerson("Unknown", "Person"));
 
         // then
-        assertThat(result).isFalse();
+        assertThat(exception).hasMessage("Person not found: Unknown Person");
         // File must remain unchanged
         assertThat(Files.readString(dataFile)).isEqualTo(originalContent);
     }

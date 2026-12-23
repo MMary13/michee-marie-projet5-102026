@@ -1,6 +1,7 @@
 package com.oc.projet5webapp.service;
 
 import com.oc.projet5webapp.dto.*;
+import com.oc.projet5webapp.exception.ResourceNotFoundException;
 import com.oc.projet5webapp.model.FireStation;
 import com.oc.projet5webapp.model.MedicalRecord;
 import com.oc.projet5webapp.model.Person;
@@ -41,7 +42,7 @@ public class AlertService {
         List<Person> persons = personService.getPersons(address);
         if (persons.isEmpty()) {
             logger.debug("No persons found for this address");
-            return null;
+            throw new ResourceNotFoundException("No persons found for address: " + address);
         }
         List<MedicalRecord> medicalRecords = medicalRecordService.getMedicalRecords();
 
@@ -104,7 +105,10 @@ public class AlertService {
         List<Person> persons = addresses.stream()
                 .flatMap(address -> personService.getPersons(address).stream())
                 .toList();
-
+        if (persons.isEmpty()) {
+            logger.debug("No persons found for fire station {}", fireStationNumber);
+            throw new ResourceNotFoundException("No persons found for fire station: " + fireStationNumber);
+        }
         for (Person person : persons) {
             phoneNumbers.add(person.getPhone());
         }
@@ -120,33 +124,31 @@ public class AlertService {
      */
     public FireResponse getPersons(String address) {
         logger.info("Retrieving persons and fire station information");
-        FireResponse fireResponse = new FireResponse();
-        Optional<FireStation> fireStation = fireStationService.getFireStation(address);
-        if (fireStation.isPresent()) {
-            fireResponse.setFireStationNumber(fireStation.get().getStation());
-            List<Person> persons = personService.getPersons(address);
-            logger.debug("Found {} persons at the requested address", persons.size());
+        FireStation fireStation = fireStationService.getFireStation(address)
+                .orElseThrow(() -> new ResourceNotFoundException("No fire station found for address: " + address));
+        List<Person> persons = personService.getPersons(address);
+        logger.debug("Found {} persons at the requested address", persons.size());
 
-            List<PersonInfo> personInfos = new ArrayList<>();
-            for (Person person : persons) {
-                PersonInfo personInfo = new PersonInfo();
-                personInfo.setFirstName(person.getFirstName());
-                personInfo.setLastName(person.getLastName());
-                personInfo.setPhone(person.getPhone());
-                Optional<MedicalRecord> medicalRecord = medicalRecordService.findMedicalRecord(person.getFirstName(), person.getLastName());
-                if (medicalRecord.isPresent()) {
-                    int age = Period.between(medicalRecord.get().getBirthdate(), LocalDate.now()).getYears();
-                    personInfo.setAge(age);
-                    personInfo.setMedicalHistory(new MedicalHistory(medicalRecord.get().getMedications(), medicalRecord.get().getAllergies()));
-                }else {
-                    logger.debug("No medical record found for a person");
-                }
-                personInfos.add(personInfo);
+        List<PersonInfo> personInfos = new ArrayList<>();
+        for (Person person : persons) {
+            PersonInfo personInfo = new PersonInfo();
+            personInfo.setFirstName(person.getFirstName());
+            personInfo.setLastName(person.getLastName());
+            personInfo.setPhone(person.getPhone());
+            personInfo.setEmail(person.getEmail());
+            Optional<MedicalRecord> medicalRecord = medicalRecordService.findMedicalRecord(person.getFirstName(), person.getLastName());
+            if (medicalRecord.isPresent()) {
+                int age = Period.between(medicalRecord.get().getBirthdate(), LocalDate.now()).getYears();
+                personInfo.setAge(age);
+                personInfo.setMedicalHistory(new MedicalHistory(medicalRecord.get().getMedications(), medicalRecord.get().getAllergies()));
+            } else {
+                logger.debug("No medical record found for a person");
             }
-            fireResponse.setPersons(personInfos);
-        } else {
-            logger.debug("No fire station found for the requested address");
+            personInfos.add(personInfo);
         }
+        FireResponse fireResponse = new FireResponse();
+        fireResponse.setFireStationNumber(fireStation.getStation());
+        fireResponse.setPersons(personInfos);
         logger.debug("Fire response retrieval completed");
         return fireResponse;
     }
@@ -165,6 +167,13 @@ public class AlertService {
         List<Person> persons = allAddresses.stream()
                 .flatMap(address -> personService.getPersons(address).stream())
                 .toList();
+
+        if (persons.isEmpty()) {
+            logger.debug("No persons found for the requested fire stations");
+            throw new ResourceNotFoundException(
+                    "No persons found for fire stations: " + stationsNumbers
+            );
+        }
         logger.debug("Found {} persons concerned by flood alert", persons.size());
 
         // group persons by address and map them to PersonInfo
@@ -176,17 +185,18 @@ public class AlertService {
                                 Collectors.toList()
                         )
                 ));
-
     }
 
     public List<PersonInfo> getPersonsInfoByLastName(String lastName) {
         logger.info("Retrieving persons information by last name");
-
         List<PersonInfo> personsInfo = personService.getPersonsByLastName(lastName).stream()
                 .map(this::mapToPersonAllInfo)
                 .toList();
+        if (personsInfo.isEmpty()) {
+            logger.debug("No persons found for last name: {}", lastName);
+            throw new ResourceNotFoundException("No persons found with last name: " + lastName);
+        }
         logger.info("Person information retrieval completed: {} persons found", personsInfo.size());
-
         return personsInfo;
     }
 

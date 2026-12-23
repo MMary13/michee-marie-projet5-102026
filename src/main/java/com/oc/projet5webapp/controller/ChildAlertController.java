@@ -32,12 +32,7 @@ public class ChildAlertController {
     public ResponseEntity<ChildAlertResponse> getChildrenForAddress(@Valid @RequestParam String address) {
         logger.info("GET /childALert - Request received");
         ChildAlertResponse childAlertResponse = alertService.getChildrenFromAddress(address);
-        if (null == childAlertResponse) {
-            logger.info("GET /childAlert - Address not found");
-            return ResponseEntity.notFound().build();
-        } else {
-            logger.info("GET /childAlert - Successfully returned {} children", childAlertResponse.getChildrenInfo().size());
-            return ResponseEntity.ok(childAlertResponse);
-        }
+        logger.info("GET /childAlert - Successfully returned {} children", childAlertResponse.getChildrenInfo().size());
+        return ResponseEntity.ok(childAlertResponse);
     }
 }

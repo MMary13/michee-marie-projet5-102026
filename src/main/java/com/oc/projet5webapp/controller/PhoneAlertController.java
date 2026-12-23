@@ -33,12 +33,7 @@ public class PhoneAlertController {
     public ResponseEntity<List<String>> getPhoneNumbersByFireStation(@Valid @RequestParam int fireStation) {
         logger.info("GET /phoneAlert - Request received");
         List<String> phoneNumbers = alertService.getPhoneNumbers(fireStation);
-        if (phoneNumbers.isEmpty()) {
-            logger.info("GET /phoneAlert - No phone number found for the requested fire station");
-            return ResponseEntity.notFound().build();
-        } else {
-            logger.info("GET /phoneAlert - Successfully returned {} phone numbers for this fire station", phoneNumbers.size());
-            return ResponseEntity.ok(phoneNumbers);
-        }
+        logger.info("GET /phoneAlert - Successfully returned {} phone numbers for this fire station", phoneNumbers.size());
+        return ResponseEntity.ok(phoneNumbers);
     }
 }

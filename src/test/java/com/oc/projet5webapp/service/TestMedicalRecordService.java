@@ -1,6 +1,8 @@
 package com.oc.projet5webapp.service;
 
 import com.oc.projet5webapp.dto.MedicalRecordRequest;
+import com.oc.projet5webapp.exception.ResourceAlreadyExistsException;
+import com.oc.projet5webapp.exception.ResourceNotFoundException;
 import com.oc.projet5webapp.mappers.MedicalRecordMapper;
 import com.oc.projet5webapp.model.MedicalRecord;
 import com.oc.projet5webapp.model.Person;
@@ -59,12 +61,9 @@ class TestMedicalRecordService {
         // given
         MedicalRecordRequest request = mock(MedicalRecordRequest.class);
         MedicalRecord newRecord = new MedicalRecord("Alice", "Smith",
-                LocalDate.of(1990, 5, 15),
-                List.of("medication1:100mg"),
-                List.of("allergy1")
-        );
-        when(medicalRecordMapper.toMedicalRecord(request))
-                .thenReturn(newRecord);
+                LocalDate.of(1990, 5, 15), List.of("medication1:100mg"),
+                List.of("allergy1"));
+        when(medicalRecordMapper.toMedicalRecord(request)).thenReturn(newRecord);
 
         // when
         MedicalRecord result = medicalRecordService.addMedicalrecord(request);
@@ -75,11 +74,20 @@ class TestMedicalRecordService {
     }
 
     @Test
-    void should_throw_exception_when_adding_null_medical_record() {
-        NullPointerException actual = assertThrows(NullPointerException.class, () -> medicalRecordService.addMedicalrecord(null));
+    void should_throw_exception_when_adding_already_existing_medical_record() {
+        // given
+        MedicalRecordRequest request = mock(MedicalRecordRequest.class);
+        MedicalRecord newRecord = new MedicalRecord("Marie", "Smith",
+                LocalDate.of(1990, 5, 15), List.of("medication1:100mg"),
+                List.of("allergy1"));
+        when(medicalRecordMapper.toMedicalRecord(request)).thenReturn(newRecord);
 
-        assertThat(actual).hasMessage("Medical record must not be null");
-        verifyNoInteractions(medicalRecordMapper);
+        // when
+        ResourceAlreadyExistsException actual = assertThrows(ResourceAlreadyExistsException.class, ()-> medicalRecordService.addMedicalrecord(request));
+
+        // then
+        assertThat(actual).hasMessage("Medical record already exists for: Marie Smith");
+        verify(medicalRecordMapper).toMedicalRecord(request);
     }
 
     @Test
@@ -88,10 +96,10 @@ class TestMedicalRecordService {
         List<MedicalRecord> result = medicalRecordService.getMedicalRecords();
 
         // then
-        assertThat(result).hasSize(3);
+        assertThat(result).hasSize(2);
         assertThat(result)
                 .extracting(MedicalRecord::getFirstName)
-                .containsExactlyInAnyOrder("John", "Marie","Jake");
+                .containsExactlyInAnyOrder("John", "Marie");
     }
 
     @Test
@@ -152,66 +160,56 @@ class TestMedicalRecordService {
         when(medicalRecordMapper.toMedicalRecord(request)).thenReturn(updatedRecord);
 
         // when
-        Optional<MedicalRecord> result = medicalRecordService.updateMedicalRecord(request);
+        MedicalRecord actual = medicalRecordService.updateMedicalRecord(request);
 
         // then
-        assertThat(result).isPresent();
-        MedicalRecord record = result.get();
-        assertThat(record.getFirstName()).isEqualTo("John");
-        assertThat(record.getLastName()).isEqualTo("Doe");
-        assertThat(record.getBirthdate()).isEqualTo(LocalDate.of(1985, 4, 10));
-        assertThat(record.getMedications()).containsExactly("newMedication:200mg");
-        assertThat(record.getAllergies()).containsExactly("newAllergy");
+        assertThat(actual.getFirstName()).isEqualTo("John");
+        assertThat(actual.getLastName()).isEqualTo("Doe");
+        assertThat(actual.getBirthdate()).isEqualTo(LocalDate.of(1985, 4, 10));
+        assertThat(actual.getMedications()).containsExactly("newMedication:200mg");
+        assertThat(actual.getAllergies()).containsExactly("newAllergy");
     }
 
     @Test
-    void should_return_empty_when_updating_non_existing_medical_record() throws IOException {
+    void should_throw_exception_when_updating_non_existing_medical_record() throws IOException {
         // given
         MedicalRecordRequest request = mock(MedicalRecordRequest.class);
-        MedicalRecord unknownRecord = new MedicalRecord("Unknown", "Person",
+        MedicalRecord medicalRecord =  new MedicalRecord("Unknown", "Person",
                 LocalDate.of(1990, 1, 1), List.of(), List.of());
-        when(medicalRecordMapper.toMedicalRecord(request)).thenReturn(unknownRecord);
+        when(medicalRecordMapper.toMedicalRecord(request)).thenReturn(medicalRecord);
         String originalContent = Files.readString(dataFile);
 
         // when
-        Optional<MedicalRecord> result = medicalRecordService.updateMedicalRecord(request);
+        ResourceNotFoundException actual = assertThrows(ResourceNotFoundException.class, ()->medicalRecordService.updateMedicalRecord(request));
 
         // then
-        assertThat(result).isEmpty();
+        assertThat(actual).hasMessage("Medical record not found for: Unknown Person");
         // File must remain unchanged
         assertThat(Files.readString(dataFile)).isEqualTo(originalContent);
     }
 
-    @Test
-    void should_throw_exception_when_updating_null_medical_record() {
-        NullPointerException actual = assertThrows(NullPointerException.class, () -> medicalRecordService.updateMedicalRecord(null));
-
-        assertThat(actual).hasMessage("Medical record must not be null");
-        verifyNoInteractions(medicalRecordMapper);
-    }
 
     @Test
     void should_delete_existing_medical_record() {
         // when
-        boolean result = medicalRecordService.deleteMedicalRecord("John", "Doe");
+        medicalRecordService.deleteMedicalRecord("John", "Doe");
 
         // then
-        assertThat(result).isTrue();
         JsonNode savedData = objectMapper.readTree(dataFile.toFile());
-        assertThat(savedData.get("medicalrecords").size()).isEqualTo(2);
+        assertThat(savedData.get("medicalrecords").size()).isEqualTo(1);
         assertThat(savedData.get("medicalrecords").toString()).doesNotContain("John");
     }
 
     @Test
-    void should_return_false_when_deleting_non_existing_medical_record() throws IOException {
+    void should_throw_exception_when_deleting_non_existing_medical_record() throws IOException {
         // given
         String originalContent = Files.readString(dataFile);
 
         // when
-        boolean result = medicalRecordService.deleteMedicalRecord("Unknown", "Person");
+        ResourceNotFoundException actual = assertThrows(ResourceNotFoundException.class, ()->medicalRecordService.deleteMedicalRecord("Unknown", "Person"));
 
         // then
-        assertThat(result).isFalse();
+        assertThat(actual).hasMessage("Medical record not found for: Unknown Person");
         // File must remain unchanged
         assertThat(Files.readString(dataFile)).isEqualTo(originalContent);
     }

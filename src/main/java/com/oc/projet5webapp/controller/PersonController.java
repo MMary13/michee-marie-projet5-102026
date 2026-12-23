@@ -52,21 +52,14 @@ public class PersonController {
      *
      * @param person the person containing the identifying information
      *               and the updated values, provided in the request body
-     * @return a ResponseEntity containing the updated person
-     * with HTTP status 200 OK, or an empty response
-     * with HTTP status 404 Not Found if the person does not exist
+     * @return a ResponseEntity containing the updated person with HTTP status 200 OK
      */
     @PutMapping
     public ResponseEntity<Person> updatePerson(@Valid @RequestBody PersonRequest person) {
         logger.info("PUT /person - Request received");
-        Optional<Person> updatedPerson = personService.updatePerson(person);
-
-        if (updatedPerson.isEmpty()) {
-            logger.info("PUT /person - Person not found");
-            return ResponseEntity.notFound().build();
-        }
+        Person updatedPerson = personService.updatePerson(person);
         logger.info("PUT /person - Person successfully updated");
-        return ResponseEntity.ok(updatedPerson.get());
+        return ResponseEntity.ok(updatedPerson);
     }
 
     /**
@@ -74,19 +67,12 @@ public class PersonController {
      *
      * @param firstName the first name of the person to delete
      * @param lastName  the last name of the person to delete
-     * @return an empty response with HTTP status 204 No Content
-     * if the person was deleted, or HTTP status 404 Not Found
-     * if no matching person exists
+     * @return an empty response with HTTP status 204 No Content if the person was deleted
      */
     @DeleteMapping("/{firstName}/{lastName}")
     public ResponseEntity<Void> deletePerson(@PathVariable String firstName, @PathVariable String lastName) {
         logger.info("DELETE /person - Request received");
-        boolean deleted = personService.deletePerson(firstName, lastName);
-
-        if (!deleted) {
-            logger.info("DELETE /person - Person not found");
-            return ResponseEntity.notFound().build();
-        }
+        personService.deletePerson(firstName, lastName);
         logger.info("DELETE /person - Person successfully deleted");
         return ResponseEntity.noContent().build();
     }

@@ -30,9 +30,6 @@ public class CommunityEmailController {
         logger.info("GET /communityEmail - Request received");
         List<String> response = alertService.getCommunityEmails(city);
         logger.info("GET /communityEmail - Successfully returned {} addresses", response.size());
-        if(response.isEmpty()){
-            return ResponseEntity.notFound().build();
-        }
         return ResponseEntity.ok(response);
     }
 }

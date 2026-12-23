@@ -28,12 +28,7 @@ public class FloodController {
     public ResponseEntity<Map<String, List<PersonInfo>>> getPersonsInfoForFloodAlert(
             @RequestParam List<Integer> stations) {
         logger.info("GET /flood/stations - Request received");
-        Map<String, List<PersonInfo>> response =
-                alertService.getPersonsInfoForFloodAlert(stations);
-        if(response.isEmpty()) {
-            logger.info("GET /flood/stations - No info found for these stations");
-            return ResponseEntity.notFound().build();
-        }
+        Map<String, List<PersonInfo>> response = alertService.getPersonsInfoForFloodAlert(stations);
         logger.info("GET /flood/stations - Successfully returned the infos of {} persons", response.size());
         return ResponseEntity.ok(response);
     }

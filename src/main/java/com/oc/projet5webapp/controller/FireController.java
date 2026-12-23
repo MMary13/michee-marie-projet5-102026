@@ -33,12 +33,7 @@ public class FireController {
     public ResponseEntity<FireResponse> getPersonsByAddress(@Valid @RequestParam String address) {
         logger.info("GET /fire - Request received");
         FireResponse fireResponse = alertService.getPersons(address);
-         if (null != fireResponse && null != fireResponse.getPersons()){
-            logger.info("GET /fire - Successfully returned {} persons for the requested address", fireResponse.getPersons().size());
-            return ResponseEntity.ok(fireResponse);
-        } else {
-            logger.info("GET /fire - No person found for the requested address");
-            return ResponseEntity.notFound().build();
-        }
+        logger.info("GET /fire - Successfully returned {} persons for the requested address", fireResponse.getPersons().size());
+        return ResponseEntity.ok(fireResponse);
     }
 }

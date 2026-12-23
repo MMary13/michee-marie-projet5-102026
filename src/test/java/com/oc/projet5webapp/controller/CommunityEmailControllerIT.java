@@ -53,6 +53,8 @@ class CommunityEmailControllerIT {
     void should_fail_get_email_for_a_city() throws Exception {
         String city = "Rennes";
         mockMvc.perform(get("/communityEmail").param("city", city))
-                .andExpect(status().isNotFound());
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$").isArray())
+                .andExpect(jsonPath("$").isEmpty());
     }
 }

@@ -3,6 +3,7 @@ package com.oc.projet5webapp.service;
 import com.oc.projet5webapp.dto.ChildAlertResponse;
 import com.oc.projet5webapp.dto.FireResponse;
 import com.oc.projet5webapp.dto.PersonInfo;
+import com.oc.projet5webapp.exception.ResourceNotFoundException;
 import com.oc.projet5webapp.model.FireStation;
 import com.oc.projet5webapp.model.MedicalRecord;
 import com.oc.projet5webapp.model.Person;
@@ -18,6 +19,7 @@ import java.util.Map;
 import java.util.Optional;
 
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.mockito.Mockito.*;
 
 @ExtendWith(MockitoExtension.class)
@@ -77,18 +79,16 @@ class TestAlertService {
     }
 
     @Test
-    void should_return_null_when_no_person_is_found_at_address() {
+    void should_throw_exception_when_no_person_is_found_at_address() {
         // given
         String address = "Unknown address";
         when(personService.getPersons(address)).thenReturn(List.of());
 
         // when
-        ChildAlertResponse response = alertService.getChildrenFromAddress(address);
+        ResourceNotFoundException actual = assertThrows(ResourceNotFoundException.class, ()-> alertService.getChildrenFromAddress(address));
 
         // then
-        assertThat(response).isNull();
-        verify(personService).getPersons(address);
-        verifyNoInteractions(medicalRecordService);
+        assertThat(actual).hasMessage("No persons found for address: Unknown address");
     }
 
     @Test
@@ -170,18 +170,16 @@ class TestAlertService {
     }
 
     @Test
-    void should_return_empty_phone_list_when_station_has_no_addresses() {
+    void should_throw_exception_when_station_not_found() {
         // given
         int stationNumber = 99;
         when(fireStationService.getStationAddresses(stationNumber)).thenReturn(List.of());
 
         // when
-        List<String> phoneNumbers = alertService.getPhoneNumbers(stationNumber);
+        ResourceNotFoundException actual = assertThrows(ResourceNotFoundException.class, ()->alertService.getPhoneNumbers(stationNumber));
 
         // then
-        assertThat(phoneNumbers).isEmpty();
-        verify(fireStationService).getStationAddresses(stationNumber);
-        verifyNoInteractions(personService);
+        assertThat(actual).hasMessage("No persons found for fire station: " + stationNumber);
     }
 
     @Test
@@ -242,19 +240,16 @@ class TestAlertService {
     }
 
     @Test
-    void should_return_empty_fire_response_when_fire_station_does_not_exist() {
+    void should_throw_exception_when_fire_station_does_not_exist() {
         // given
         String address = "Unknown address";
         when(fireStationService.getFireStation(address)).thenReturn(Optional.empty());
 
         // when
-        FireResponse response = alertService.getPersons(address);
+        ResourceNotFoundException actual = assertThrows(ResourceNotFoundException.class, ()->alertService.getPersons(address));
 
         // then
-        assertThat(response.getFireStationNumber()).isZero();
-        assertThat(response.getPersons()).isNullOrEmpty();
-        verifyNoInteractions(personService);
-        verifyNoInteractions(medicalRecordService);
+        assertThat(actual).hasMessage("No fire station found for address: Unknown address");
     }
 
     @Test
@@ -289,17 +284,15 @@ class TestAlertService {
     }
 
     @Test
-    void should_return_empty_map_when_no_address_is_covered_by_stations() {
+    void should_throw_exception_when_no_address_is_covered_by_stations() {
         // given
         List<Integer> stations = List.of(99);
         when(fireStationService.getStationAddresses(99)).thenReturn(List.of());
 
         // when
-        Map<String, List<PersonInfo>> result = alertService.getPersonsInfoForFloodAlert(stations);
+        ResourceNotFoundException actual = assertThrows(ResourceNotFoundException.class, ()->alertService.getPersonsInfoForFloodAlert(stations));
 
-        assertThat(result).isEmpty();
-        verifyNoInteractions(personService);
-        verifyNoInteractions(medicalRecordService);
+        assertThat(actual).hasMessage("No persons found for fire stations: [99]");
     }
 
     @Test
@@ -329,17 +322,16 @@ class TestAlertService {
     }
 
     @Test
-    void should_return_empty_list_when_last_name_does_not_exist() {
+    void should_throw_exception_when_last_name_does_not_exist() {
         // given
         String lastName = "Unknown";
         when(personService.getPersonsByLastName(lastName)).thenReturn(List.of());
 
         // when
-        List<PersonInfo> result = alertService.getPersonsInfoByLastName(lastName);
+        ResourceNotFoundException actual = assertThrows(ResourceNotFoundException.class, ()->alertService.getPersonsInfoByLastName(lastName));
 
         // then
-        assertThat(result).isEmpty();
-        verifyNoInteractions(medicalRecordService);
+        assertThat(actual).hasMessage("No persons found with last name: Unknown");
     }
 
 }

@@ -3,6 +3,8 @@ package com.oc.projet5webapp.service;
 import com.oc.projet5webapp.dto.FireStationPerson;
 import com.oc.projet5webapp.dto.FireStationRequest;
 import com.oc.projet5webapp.dto.FireStationResponse;
+import com.oc.projet5webapp.exception.ResourceAlreadyExistsException;
+import com.oc.projet5webapp.exception.ResourceNotFoundException;
 import com.oc.projet5webapp.mappers.FireStationMapper;
 import com.oc.projet5webapp.model.FireStation;
 import com.oc.projet5webapp.model.Person;
@@ -107,11 +109,15 @@ class TestFireStationService {
     }
 
     @Test
-    void should_throw_exception_when_adding_null_fire_station() {
-        NullPointerException actual = assertThrows(NullPointerException.class, () ->  fireStationService.addFirestation(null));
-        assertThat(actual).hasMessage("Fire station must not be null");
-
-        verifyNoInteractions(fireStationMapper);
+    void should_throw_exception_when_adding_already_existing_fire_station() {
+        // given
+        FireStationRequest request = new FireStationRequest("1509 Culver St", 3);
+        FireStation fireStation = new FireStation("1509 Culver St", 3);
+        when(fireStationMapper.toFireStation(request)).thenReturn(fireStation);
+        // when
+        ResourceAlreadyExistsException actual = assertThrows(ResourceAlreadyExistsException.class, () ->  fireStationService.addFirestation(request));
+        // then
+        assertThat(actual).hasMessage("Fire station already exists for address: 1509 Culver St and station number: 3");
     }
 
     @Test
@@ -122,51 +128,43 @@ class TestFireStationService {
         when(fireStationMapper.toFireStation(request)).thenReturn(fireStation);
 
         // when
-        Optional<FireStation> result = fireStationService.updateFireStation(request);
+        FireStation result = fireStationService.updateFireStation(request);
 
         // then
-        assertThat(result).isPresent();
-        assertThat(result.get().getAddress()).isEqualTo("1509 Culver St");
-        assertThat(result.get().getStation()).isEqualTo(5);
+        assertThat(result.getAddress()).isEqualTo("1509 Culver St");
+        assertThat(result.getStation()).isEqualTo(5);
     }
 
     @Test
-    void should_return_empty_when_updating_non_existing_fire_station() {
+    void should_return_exception_when_updating_non_existing_fire_station() {
         // given
         FireStationRequest request = new FireStationRequest("Unknown address", 5);
         FireStation fireStation = new FireStation("Unknown address", 5);
         when(fireStationMapper.toFireStation(request)).thenReturn(fireStation);
 
         // when
-        Optional<FireStation> result = fireStationService.updateFireStation(request);
+        ResourceNotFoundException actual = assertThrows(ResourceNotFoundException.class, ()->fireStationService.updateFireStation(request));
 
         // then
-        assertThat(result).isEmpty();
-    }
-
-    @Test
-    void should_throw_exception_when_updating_null_fire_station() {
-        NullPointerException actual = assertThrows(NullPointerException.class, () ->  fireStationService.updateFireStation(null));
-
-        assertThat(actual).hasMessage("Fire station must not be null");
-
-        verifyNoInteractions(fireStationMapper);
+        assertThat(actual).hasMessage("Fire station not found for address: Unknown address");
     }
 
     @Test
     void should_delete_existing_fire_station() {
-        boolean result = fireStationService.deleteFireStation("1509 Culver St", 3);
+        fireStationService.deleteFireStation("1509 Culver St", 3);
 
-        assertThat(result).isTrue();
+        // then
+        JsonNode savedData = objectMapper.readTree(dataFile.toFile());
+        assertThat(savedData.get("firestations").size()).isEqualTo(2);
+        assertThat(savedData.get("firestations").toString()).doesNotContain("1509 Culver St");
+
     }
 
     @Test
     void should_return_false_when_deleting_non_existing_fire_station() {
-        boolean result = fireStationService.deleteFireStation("Unknown address", 99);
+        ResourceNotFoundException actual = assertThrows(ResourceNotFoundException.class, ()->fireStationService.deleteFireStation("Unknown address", 99));
 
-        assertThat(result).isFalse();
-        JsonNode root = objectMapper.readTree(dataFile.toFile());
-        assertThat(root.get("firestations")).hasSize(2);
+        assertThat(actual).hasMessage("Fire station not found for address: Unknown address and station number: 99");
     }
 
     @Test

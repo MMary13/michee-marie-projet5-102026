@@ -28,8 +28,7 @@ public class MedicalRecordController {
      * Create a new medical record.
      *
      * @param medicalRecordRequest the medical record to create, provided in the request body
-     * @return a ResponseEntity containing the created medical record
-     * with HTTP status 200 OK
+     * @return a ResponseEntity containing the created medical record with HTTP status 200 OK
      */
     @PostMapping
     public ResponseEntity<MedicalRecord> createMedicalRecord(@Valid @RequestBody MedicalRecordRequest medicalRecordRequest) {
@@ -47,21 +46,14 @@ public class MedicalRecordController {
      * are updated.
      *
      * @param medicalRecordRequest the medical record containing the updated values, provided in the request body
-     * @return a ResponseEntity containing the updated medical record
-     * with HTTP status 200 OK, or an empty response
-     * with HTTP status 404 Not Found if the medical record does not exist
+     * @return a ResponseEntity containing the updated medical record with HTTP status 200 OK
      */
     @PutMapping
     public ResponseEntity<MedicalRecord> updateMedicalRecord(@Valid @RequestBody MedicalRecordRequest medicalRecordRequest) {
         logger.info("PUT /medicalRecord - Request received");
-        Optional<MedicalRecord> updatedMedicalRecord = medicalRecordService.updateMedicalRecord(medicalRecordRequest);
-
-        if (updatedMedicalRecord.isEmpty()) {
-            logger.info("PUT /medicalRecord - Medical record not found");
-            return ResponseEntity.notFound().build();
-        }
+        MedicalRecord updatedMedicalRecord = medicalRecordService.updateMedicalRecord(medicalRecordRequest);
         logger.info("PUT /medicalRecord - Medical record successfully updated");
-        return ResponseEntity.ok(updatedMedicalRecord.get());
+        return ResponseEntity.ok(updatedMedicalRecord);
     }
 
     /**
@@ -69,19 +61,12 @@ public class MedicalRecordController {
      *
      * @param firstName the first name of the person's medical record to delete
      * @param lastName  the last name of the person's medical record to delete
-     * @return an empty response with HTTP status 204 No Content
-     * if the medical record was deleted, or HTTP status 404 Not Found
-     * if no matching medical record exists
+     * @return an empty response with HTTP status 204 No Content if the medical record was deleted
      */
     @DeleteMapping("/{firstName}/{lastName}")
     public ResponseEntity<Void> deleteMedicalRecord(@PathVariable String firstName, @PathVariable String lastName) {
         logger.info("DELETE /medicalRecord - Request received");
-        boolean deleted = medicalRecordService.deleteMedicalRecord(firstName, lastName);
-
-        if (!deleted) {
-            logger.info("DELETE /medicalRecord - Medical record not found");
-            return ResponseEntity.notFound().build();
-        }
+        medicalRecordService.deleteMedicalRecord(firstName, lastName);
         logger.info("DELETE /medicalRecord - Medical record successfully deleted");
         return ResponseEntity.noContent().build();
     }

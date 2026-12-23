@@ -3,6 +3,8 @@ package com.oc.projet5webapp.service;
 import com.oc.projet5webapp.dto.FireStationPerson;
 import com.oc.projet5webapp.dto.FireStationRequest;
 import com.oc.projet5webapp.dto.FireStationResponse;
+import com.oc.projet5webapp.exception.ResourceAlreadyExistsException;
+import com.oc.projet5webapp.exception.ResourceNotFoundException;
 import com.oc.projet5webapp.mappers.FireStationMapper;
 import com.oc.projet5webapp.model.FireStation;
 import com.oc.projet5webapp.model.MedicalRecord;
@@ -105,23 +107,29 @@ public class FireStationService {
      * @return the added fire station
      * @throws NullPointerException if fire station is null
      */
-    public FireStation addFirestation(FireStationRequest fireStationRequest) {
+    public FireStation addFirestation(@Nonnull FireStationRequest fireStationRequest) {
         logger.debug("Adding a new fire station");
-
-        //Validate fire station
-        Objects.requireNonNull(fireStationRequest, "Fire station must not be null");
-
         // read file
         List<FireStation> fireStations = readFireStations();
         logger.debug("Retrieved {} existing fire stations", fireStations.size());
 
         // add the fire station
         FireStation fireStation = fireStationMapper.toFireStation(fireStationRequest);
+        // check if fire station already exists
+        boolean alreadyExists = fireStations.stream()
+                .anyMatch(existing ->
+                        Objects.equals(existing.getAddress(), fireStation.getAddress())
+                                && Objects.equals(existing.getStation(), fireStation.getStation()));
+
+        if (alreadyExists) {
+            throw new ResourceAlreadyExistsException("Fire station already exists for address: "
+                    + fireStation.getAddress() + " and station number: " + fireStation.getStation());
+        }
+        // add new fire station
         fireStations.add(fireStation);
         // update dataFile
         updateFireStationInNodeFile(fireStations);
         logger.debug("Fire station successfully added. Total stations: {}", fireStations.size());
-
         return fireStation;
     }
 
@@ -129,39 +137,30 @@ public class FireStationService {
      * Updates an existing fire station's number station
      *
      * @param fireStationRequest the fire station containing the updated number station
-     * @return an Optional containing the updated fire station,
-     * or an empty Optional if no matching fire station exists
-     * @throws NullPointerException if fire station is null
+     * @return the updated fire station
      */
-    public Optional<FireStation> updateFireStation(@Nonnull FireStationRequest fireStationRequest) {
+    public FireStation updateFireStation(@Nonnull FireStationRequest fireStationRequest) {
         logger.debug("Updating an existing fire station");
-
-        //Validate fire station
-        Objects.requireNonNull(fireStationRequest, "Fire station must not be null");
         // Read file
         List<FireStation> fireStations = readFireStations();
 
         // Mapping
         FireStation fireStation = fireStationMapper.toFireStation(fireStationRequest);
         // Search for the fire station
-        Optional<FireStation> existingFireStation = fireStations.stream()
-                .filter(f -> Objects.equals(
-                        f.getAddress(), fireStation.getAddress()))
-                .findFirst();
-
-        if (existingFireStation.isEmpty()) {
-            logger.debug("No matching fire station found for update");
-            return Optional.empty();
-        }
+        FireStation fireStationToUpdate = fireStations.stream()
+                .filter(existing -> Objects.equals(
+                        existing.getAddress(), fireStation.getAddress()))
+                .findFirst()
+                .orElseThrow(() -> new ResourceNotFoundException(
+                        "Fire station not found for address: " + fireStation.getAddress()
+                ));
         // Update the fire station in the list
-        FireStation fireStationToUpdate = existingFireStation.get();
         fireStationToUpdate.setStation(fireStation.getStation());
-
         //Update file
         updateFireStationInNodeFile(fireStations);
         logger.debug("Fire station successfully updated");
 
-        return Optional.of(fireStationToUpdate);
+        return fireStationToUpdate;
     }
 
     /**
@@ -169,28 +168,22 @@ public class FireStationService {
      *
      * @param address       the address of the fire station to delete
      * @param stationNumber the station number of the fire station to delete
-     * @return true if a fire station was deleted, false if no matching fire station exists
      */
-    public boolean deleteFireStation(String address, int stationNumber) {
+    public void deleteFireStation(String address, int stationNumber) {
         logger.debug("Deleting fire station with station number: {}", stationNumber);
-
         // Read file
         List<FireStation> fireStations = readFireStations();
-
         // Search for the fire station
-        Optional<FireStation> existingFireStation = findFireStation(fireStations, address, stationNumber);
-
-        // Return false if the fire station to be deleted isn't found in the file
-        if (existingFireStation.isEmpty()) {
-            logger.debug("No matching fire station found for deletion");
-            return false;
-        }
+        FireStation fireStation = findFireStation(fireStations, address, stationNumber)
+                .orElseThrow(() -> new ResourceNotFoundException(
+                        "Fire station not found for address: " + address
+                        + " and station number: " + stationNumber)
+                );
         // Remove the fire station
-        fireStations.remove(existingFireStation.get());
+        fireStations.remove(fireStation);
         //Update file
         updateFireStationInNodeFile(fireStations);
         logger.debug("Fire station successfully deleted");
-        return true;
     }
 
     private Optional<FireStation> findFireStation(

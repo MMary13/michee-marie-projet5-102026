@@ -49,7 +49,6 @@ public class FireStationController {
      */
     @PostMapping
     public ResponseEntity<FireStation> createFireStation(@Valid @RequestBody FireStationRequest fireStationRequest) {
-
         logger.info("POST /firestation - Request received");
         FireStation newFireStation = fireStationService.addFirestation(fireStationRequest);
         logger.info("POST /firestation - Fire station successfully created");
@@ -62,20 +61,14 @@ public class FireStationController {
      * Update the fire station number of an existing fire station.
      *
      * @param fireStationRequest the fire station to update
-     * @return a ResponseEntity containing the updated fire station
-     *         with HTTP status 200 OK, or an empty response
-     *         with HTTP status 404 Not Found if the fire station does not exist
+     * @return a ResponseEntity containing the updated fire station with HTTP status 200 OK
      */
     @PutMapping
     public ResponseEntity<FireStation> updateFireStation(@Valid @RequestBody FireStationRequest fireStationRequest) {
         logger.info("PUT /firestation - Request received");
-        Optional<FireStation> updatedFireStation = fireStationService.updateFireStation(fireStationRequest);
-        if (updatedFireStation.isEmpty()) {
-            logger.info("PUT /firestation - Fire station not found");
-            return ResponseEntity.notFound().build();
-        }
+        FireStation updatedFireStation = fireStationService.updateFireStation(fireStationRequest);
         logger.info("PUT /firestation - Fire station successfully updated");
-        return ResponseEntity.ok(updatedFireStation.get());
+        return ResponseEntity.ok(updatedFireStation);
     }
 
     /**
@@ -83,18 +76,12 @@ public class FireStationController {
      *
      * @param address the address of the fire station to delete
      * @param stationNumber the station number of the fire station to delete
-     * @return an empty response with HTTP status 204 No Content
-     *         if the fire station was deleted, or HTTP status 404 Not Found
-     *         if no matching fire station exists
+     * @return an empty response with HTTP status 204 No Content if the fire station was deleted
      */
     @DeleteMapping("/{address}/{stationNumber}")
     public ResponseEntity<Void> deleteFireStation(@PathVariable String address, @PathVariable int stationNumber) {
         logger.info("DELETE /firestation - Request received for station number: {}", stationNumber);
-        boolean deleted = fireStationService.deleteFireStation(address, stationNumber);
-        if (!deleted) {
-            logger.info("DELETE /firestation - Fire station not found");
-            return ResponseEntity.notFound().build();
-        }
+        fireStationService.deleteFireStation(address, stationNumber);
         logger.info("DELETE /firestation - Fire station successfully deleted");
         return ResponseEntity.noContent().build();
     }

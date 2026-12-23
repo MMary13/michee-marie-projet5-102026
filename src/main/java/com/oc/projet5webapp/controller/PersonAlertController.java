@@ -34,10 +34,6 @@ public class PersonAlertController {
     public ResponseEntity<List<PersonInfo>> getPersonsInfosByLastName(@Valid @RequestParam String lastName) {
         logger.info("GET /personInfolastName - Request received");
         List<PersonInfo> personsInfos = alertService.getPersonsInfoByLastName(lastName);
-        if(personsInfos.isEmpty()) {
-            logger.info("GET /personInfolastName - No persons infos to retrieve for the concerned last name");
-            return ResponseEntity.notFound().build();
-        }
         logger.info("GET /personInfolastName - Successfully returned the info of {} persons for the concerned last name", personsInfos.size());
         return ResponseEntity.ok(personsInfos);
     }
