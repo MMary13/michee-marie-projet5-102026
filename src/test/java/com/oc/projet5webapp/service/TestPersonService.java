@@ -8,6 +8,7 @@ import com.oc.projet5webapp.model.Person;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
+import tools.jackson.databind.JsonNode;
 import tools.jackson.databind.ObjectMapper;
 
 import java.io.IOException;
@@ -178,10 +179,13 @@ class TestPersonService {
     @Test
     void should_delete_existing_person() {
         // when
-        boolean result = personService.deletePerson("John", "Doe");
+        personService.deletePerson("John", "Doe");
 
         // then
-        assertThat(result).isTrue();
+        JsonNode savedData = objectMapper.readTree(dataFile.toFile());
+        assertThat(savedData.get("persons").size()).isEqualTo(1);
+        assertThat(savedData.get("persons").toString()).doesNotContain("John");
+
     }
 
     @Test

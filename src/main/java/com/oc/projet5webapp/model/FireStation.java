@@ -5,6 +5,9 @@ import lombok.Getter;
 import lombok.NoArgsConstructor;
 import lombok.Setter;
 
+/**
+ * Represents a fire station and its associated address.
+ */
 @NoArgsConstructor
 @AllArgsConstructor
 @Getter

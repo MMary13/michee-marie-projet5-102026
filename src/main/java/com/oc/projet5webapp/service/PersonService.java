@@ -40,11 +40,12 @@ public class PersonService {
     }
 
     /**
-     * Adds a person to the JSON data file.
+     * Adds a new person to the JSON data file.
      * Existing persons and other JSON properties are preserved.
      *
-     * @param personRequest the person to add
-     * @return the added person
+     * @param personRequest the personal information of the person to add
+     * @return the newly created person
+     * @throws ResourceAlreadyExistsException if a person with the same first name and last name already exists
      */
     public Person addPerson(@Nonnull PersonRequest personRequest) {
         logger.debug("Adding a person");
@@ -73,10 +74,12 @@ public class PersonService {
     }
 
     /**
-     * Get list of persons concerned by an address from JSON data file.
+     * Retrieves all persons living at the specified address.
+     * The address comparison is case-insensitive.
      *
-     * @param address the address to search on
-     * @return the list of concerned persons
+     * @param address the address used to search for persons
+     * @return the list of persons living at the specified address,
+     * or an empty list if no persons are found
      */
     public List<Person> getPersons(String address) {
         logger.debug("Retrieving persons by address");
@@ -89,10 +92,11 @@ public class PersonService {
     }
 
     /**
-     * Get list of persons concerned by a last name from JSON data file.
+     * Retrieves all persons matching the specified last name.
+     * The last name comparison is case-insensitive.
      *
-     * @param lastName to search on
-     * @return the list of concerned persons
+     * @param lastName the last name used to search for persons
+     * @return the list of matching persons, or an empty list if none are found
      */
     public List<Person> getPersonsByLastName(String lastName) {
         logger.debug("Retrieving persons by last name");
@@ -105,10 +109,12 @@ public class PersonService {
     }
 
     /**
-     * Get list of persons filter by city from JSON data file.
+     * Retrieves all persons living in the specified city.
+     * The city comparison is case-insensitive.
      *
-     * @param city to filter on
-     * @return the list of filtered persons
+     * @param city the city used to filter persons
+     * @return the list of persons living in the specified city,
+     * or an empty list if no persons are found
      */
     public List<Person> getPersonsByCity(String city) {
         logger.debug("Retrieving persons by city");
@@ -121,14 +127,12 @@ public class PersonService {
     }
 
     /**
-     * Updates an existing person's address, city, zip code and phone number.
-     * The first name and last name are used to identify the person
-     * and remain unchanged.
+     * Updates an existing person's address, city, zip code, phone number, and email.
+     * The first name and last name are used to identify the person and remain unchanged.
      *
      * @param personRequest the person containing the updated information
-     * @return an Optional containing the updated person,
-     * or an empty Optional if no matching person exists
-     * @throws NullPointerException if person is null
+     * @return the updated person
+     * @throws ResourceNotFoundException if no person exists with the specified first name and last name
      */
     public Person updatePerson(@Nonnull PersonRequest personRequest) {
         logger.debug("Updating a person");
@@ -162,13 +166,13 @@ public class PersonService {
 
 
     /**
-     * Deletes a person identified by their first name and last name.
+     * Deletes a person identified by their first name and last name from the JSON data file.
      *
-     * @param firstName the first name of the person to delete
-     * @param lastName  the last name of the person to delete
-     * @return true if a person was deleted, false if no matching person exists
+     * @param firstName the first name identifying the person to delete
+     * @param lastName  the last name identifying the person to delete
+     * @throws ResourceNotFoundException if no person exists with the specified first name and last name
      */
-    public boolean deletePerson(String firstName, String lastName) {
+    public void deletePerson(String firstName, String lastName) {
         logger.debug("Deleting a person");
         // Read file
         List<Person> persons = readPersons();
@@ -184,7 +188,6 @@ public class PersonService {
         //Update file
         updatePersonsNodeInFile(persons);
         logger.debug("Person successfully deleted");
-        return true;
     }
 
 

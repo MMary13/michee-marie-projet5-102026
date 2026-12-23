@@ -45,13 +45,14 @@ public class MedicalRecordService {
     }
 
     /**
-     * Adds a medical record to the JSON data file.
+     * Adds a new medical record to the JSON data file.
      * Existing medical records and other JSON properties are preserved.
      *
-     * @param medicalRecordRequest the medical record to add
-     * @return the added medical record
+     * @param medicalRecordRequest the medical record data to add
+     * @return the newly created medical record
+     * @throws ResourceAlreadyExistsException if a medical record already exists for the specified person
      */
-    public MedicalRecord addMedicalrecord(@Nonnull MedicalRecordRequest medicalRecordRequest) {
+    public MedicalRecord addMedicalRecord(@Nonnull MedicalRecordRequest medicalRecordRequest) {
         logger.debug("Adding a new medical record");
         // read file
         List<MedicalRecord> medicalRecords = readMedicalRecords();
@@ -66,7 +67,7 @@ public class MedicalRecordService {
 
         if (existingMedicalRecord.isPresent()) {
             throw new ResourceAlreadyExistsException("Medical record already exists for: " + medicalRecord.getFirstName() + " "
-                            + medicalRecord.getLastName());
+                    + medicalRecord.getLastName());
         }
         // add new medical record
         medicalRecords.add(medicalRecord);
@@ -78,9 +79,9 @@ public class MedicalRecordService {
     }
 
     /**
-     * Get all Medical Records available in the file
+     * Retrieves all medical records stored in the JSON data file.
      *
-     * @return List<MedicalRecord>
+     * @return the list of all available medical records, or an empty list if none exist
      */
     public List<MedicalRecord> getMedicalRecords() {
         logger.debug("Retrieving all medical records");
@@ -89,9 +90,12 @@ public class MedicalRecordService {
 
 
     /**
-     * Get age from Medical Records for a given person
+     * Calculates the age of a person based on their birthdate stored in the medical records.
      *
-     * @return age of the person
+     * @param person         the person whose age is to be calculated
+     * @param medicalRecords the list of medical records to search
+     * @return an {@link Optional} containing the person's age in years,
+     * or an empty {@link Optional} if no matching medical record is found
      */
     public Optional<Integer> getAge(Person person, List<MedicalRecord> medicalRecords) {
         logger.debug("Calculating person's age from medical records");
@@ -107,10 +111,13 @@ public class MedicalRecordService {
     }
 
     /**
-     * Updates an existing medical record. The lastname and firstname can't be changed
+     * Updates an existing medical record.
+     * The person's first name and last name cannot be changed.
+     * Only the birthdate, medications, and allergies are updated.
      *
      * @param medicalRecordRequest the medical record containing the updated data
      * @return the updated medical record
+     * @throws ResourceNotFoundException if no medical record exists for the specified person
      */
     public MedicalRecord updateMedicalRecord(@Nonnull MedicalRecordRequest medicalRecordRequest) {
         logger.debug("Updating an existing medical record");
@@ -124,7 +131,7 @@ public class MedicalRecordService {
                 medicalRecord.getLastName(),
                 medicalRecords
         ).orElseThrow(() -> new ResourceNotFoundException("Medical record not found for: " + medicalRecord.getFirstName() + " "
-                        + medicalRecord.getLastName()));
+                + medicalRecord.getLastName()));
         // Update the medical record in the list
         medicalRecordToUpdate.setBirthdate(medicalRecord.getBirthdate());
         medicalRecordToUpdate.setMedications(medicalRecord.getMedications());
@@ -136,10 +143,11 @@ public class MedicalRecordService {
     }
 
     /**
-     * Deletes a medical record identified by the firstname and lastname.
+     * Deletes the medical record associated with the specified first name and last name.
      *
-     * @param firstName the firstname of the person's medical record to delete
-     * @param lastName  the lastname of the person's medical record to delete
+     * @param firstName the first name identifying the medical record
+     * @param lastName  the last name identifying the medical record
+     * @throws ResourceNotFoundException if no medical record exists for the specified person
      */
     public void deleteMedicalRecord(@Nonnull String firstName, @Nonnull String lastName) {
         logger.debug("Deleting a medical record");
@@ -161,6 +169,19 @@ public class MedicalRecordService {
         logger.debug("Medical record successfully deleted");
     }
 
+    /**
+     * Searches for a medical record matching the specified first name and last name.
+     *
+     * @param firstName the first name of the person
+     * @param lastName  the last name of the person
+     * @return an {@link Optional} containing the matching medical record,
+     * or an empty {@link Optional} if no matching record is found
+     */
+    public Optional<MedicalRecord> findMedicalRecord(String firstName, String lastName) {
+        List<MedicalRecord> medicalRecords = readMedicalRecords();
+        return findMedicalRecord(firstName, lastName, medicalRecords);
+    }
+
     private Optional<MedicalRecord> findMedicalRecord(
             String firstName,
             String lastName, List<MedicalRecord> medicalRecords) {
@@ -174,12 +195,6 @@ public class MedicalRecordService {
 
         return result;
     }
-
-    public Optional<MedicalRecord> findMedicalRecord(String firstName, String lastName) {
-        List<MedicalRecord> medicalRecords = readMedicalRecords();
-        return findMedicalRecord(firstName, lastName, medicalRecords);
-    }
-
 
     private List<MedicalRecord> readMedicalRecords() {
         logger.debug("Reading medical records from data file");

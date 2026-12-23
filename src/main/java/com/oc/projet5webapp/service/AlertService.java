@@ -34,8 +34,10 @@ public class AlertService {
      * Get all children covered by an address, along with a list of other people attached to this address.
      *
      * @param address the address to search
-     * @return a ChildAlertResponse containing the children info attached to this address,
+     * @return a {@link ChildAlertResponse} containing the children info attached to this address,
      * along with a list of adult living there too.
+     * @throws ResourceNotFoundException if no residents are found with the specified address
+     *
      */
     public ChildAlertResponse getChildrenFromAddress(String address) {
         logger.info("Retrieving children and members of a house");
@@ -120,7 +122,8 @@ public class AlertService {
      * Get persons list referred to an address and the associated fire station number.
      *
      * @param address, the address to search
-     * @return a FireResponse, containing teh fire station number and a list of people associated to this address.
+     * @return a {@link FireResponse}, containing the fire station number and a list of people associated to this address.
+     * @throws ResourceNotFoundException if no fire station found with the specified address
      */
     public FireResponse getPersons(String address) {
         logger.info("Retrieving persons and fire station information");
@@ -153,6 +156,15 @@ public class AlertService {
         return fireResponse;
     }
 
+    /**
+     * Retrieves the personal and medical information of residents living at addresses
+     * covered by the specified fire stations for a flood alert.
+     * Groups the results by address.
+     *
+     * @param stationsNumbers the list of fire station numbers to consider
+     * @return a map associating each address with the corresponding list of residents' information
+     * @throws ResourceNotFoundException if no residents are found for the specified fire stations
+     */
     public Map<String, List<PersonInfo>> getPersonsInfoForFloodAlert(List<Integer> stationsNumbers) {
         logger.info("Retrieving persons for flood alert for {} fire stations", stationsNumbers.size());
         // retrieve all addresses concerned by the stations
@@ -187,6 +199,14 @@ public class AlertService {
                 ));
     }
 
+    /**
+     * Retrieves the complete personal and medical information of residents matching
+     * the specified last name.
+     *
+     * @param lastName the last name used to search for residents
+     * @return the list of matching residents' personal and medical information
+     * @throws ResourceNotFoundException if no residents are found with the specified last name
+     */
     public List<PersonInfo> getPersonsInfoByLastName(String lastName) {
         logger.info("Retrieving persons information by last name");
         List<PersonInfo> personsInfo = personService.getPersonsByLastName(lastName).stream()

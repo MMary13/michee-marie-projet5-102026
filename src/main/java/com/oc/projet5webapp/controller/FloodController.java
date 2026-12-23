@@ -2,6 +2,7 @@ package com.oc.projet5webapp.controller;
 
 import com.oc.projet5webapp.dto.PersonInfo;
 import com.oc.projet5webapp.service.AlertService;
+import jakarta.validation.constraints.NotEmpty;
 import org.apache.logging.log4j.LogManager;
 import org.apache.logging.log4j.Logger;
 import org.springframework.http.ResponseEntity;
@@ -24,9 +25,17 @@ public class FloodController {
         this.alertService = alertService;
     }
 
+    /**
+     * Retrieves the personal information of residents served by the specified fire stations
+     * for a flood alert.
+     *
+     * @param stations the list of fire station numbers to consider
+     * @return a {@link ResponseEntity} containing a map of addresses and the corresponding
+     * list of residents' personal information
+     */
     @GetMapping
     public ResponseEntity<Map<String, List<PersonInfo>>> getPersonsInfoForFloodAlert(
-            @RequestParam List<Integer> stations) {
+            @NotEmpty @RequestParam List<Integer> stations) {
         logger.info("GET /flood/stations - Request received");
         Map<String, List<PersonInfo>> response = alertService.getPersonsInfoForFloodAlert(stations);
         logger.info("GET /flood/stations - Successfully returned the infos of {} persons", response.size());

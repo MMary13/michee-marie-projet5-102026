@@ -5,12 +5,12 @@ import com.oc.projet5webapp.dto.FireStationResponse;
 import com.oc.projet5webapp.model.FireStation;
 import com.oc.projet5webapp.service.FireStationService;
 import jakarta.validation.Valid;
+import jakarta.validation.constraints.NotBlank;
+import jakarta.validation.constraints.NotNull;
 import org.apache.logging.log4j.LogManager;
 import org.apache.logging.log4j.Logger;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
-
-import java.util.Optional;
 
 @RestController
 @RequestMapping("/firestation")
@@ -30,11 +30,11 @@ public class FireStationController {
      *
      * @param stationNumber the fire station number
      * @return a ResponseEntity containing the persons covered by the station,
-     *         the adult count and the child count
+     * the adult count and the child count
      */
     @GetMapping
     public ResponseEntity<FireStationResponse> getPersonsForOneStation(
-            @RequestParam int stationNumber) {
+            @NotNull @RequestParam Integer stationNumber) {
         logger.info("GET /firestation - Request received for station number: {}", stationNumber);
         FireStationResponse response = fireStationService.getPersonsForOneStation(stationNumber);
         logger.info("GET /firestation - Successfully returned {} persons", response.getPersons().size());
@@ -56,7 +56,6 @@ public class FireStationController {
     }
 
 
-
     /**
      * Update the fire station number of an existing fire station.
      *
@@ -74,12 +73,12 @@ public class FireStationController {
     /**
      * Delete a fire station identified by their address and station number.
      *
-     * @param address the address of the fire station to delete
+     * @param address       the address of the fire station to delete
      * @param stationNumber the station number of the fire station to delete
-     * @return an empty response with HTTP status 204 No Content if the fire station was deleted
+     * @return a {@link ResponseEntity} containing an empty response with HTTP status 204 No Content if the fire station was deleted
      */
     @DeleteMapping("/{address}/{stationNumber}")
-    public ResponseEntity<Void> deleteFireStation(@PathVariable String address, @PathVariable int stationNumber) {
+    public ResponseEntity<Void> deleteFireStation(@NotBlank @PathVariable String address, @NotNull @PathVariable Integer stationNumber) {
         logger.info("DELETE /firestation - Request received for station number: {}", stationNumber);
         fireStationService.deleteFireStation(address, stationNumber);
         logger.info("DELETE /firestation - Fire station successfully deleted");

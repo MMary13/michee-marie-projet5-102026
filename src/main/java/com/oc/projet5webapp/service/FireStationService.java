@@ -51,7 +51,7 @@ public class FireStationService {
      * Get all persons covered by a fire station, along with the number of adults and children.
      *
      * @param stationNumber the fire station number
-     * @return a FireStationResponse containing the persons covered by the station,
+     * @return a {@link FireStationResponse} containing the persons covered by the station,
      * the adult count and the child count
      */
     public FireStationResponse getPersonsForOneStation(int stationNumber) {
@@ -105,7 +105,7 @@ public class FireStationService {
      *
      * @param fireStationRequest the fire station to add
      * @return the added fire station
-     * @throws NullPointerException if fire station is null
+     * @throws ResourceAlreadyExistsException if fire station already exists
      */
     public FireStation addFirestation(@Nonnull FireStationRequest fireStationRequest) {
         logger.debug("Adding a new fire station");
@@ -138,6 +138,7 @@ public class FireStationService {
      *
      * @param fireStationRequest the fire station containing the updated number station
      * @return the updated fire station
+     * @throws ResourceNotFoundException if no fire station found with the specified address and station number
      */
     public FireStation updateFireStation(@Nonnull FireStationRequest fireStationRequest) {
         logger.debug("Updating an existing fire station");
@@ -168,6 +169,7 @@ public class FireStationService {
      *
      * @param address       the address of the fire station to delete
      * @param stationNumber the station number of the fire station to delete
+     * @throws ResourceNotFoundException if no fire station found with the specified address and station number
      */
     public void deleteFireStation(String address, int stationNumber) {
         logger.debug("Deleting fire station with station number: {}", stationNumber);
@@ -177,13 +179,53 @@ public class FireStationService {
         FireStation fireStation = findFireStation(fireStations, address, stationNumber)
                 .orElseThrow(() -> new ResourceNotFoundException(
                         "Fire station not found for address: " + address
-                        + " and station number: " + stationNumber)
+                                + " and station number: " + stationNumber)
                 );
         // Remove the fire station
         fireStations.remove(fireStation);
         //Update file
         updateFireStationInNodeFile(fireStations);
         logger.debug("Fire station successfully deleted");
+    }
+
+    /**
+     * Retrieves all distinct addresses associated with the specified fire station.
+     *
+     * @param stationNumber the fire station number used to retrieve associated addresses
+     * @return the list of distinct addresses covered by the specified fire station,
+     * or an empty list if no addresses are found
+     */
+    public List<String> getStationAddresses(int stationNumber) {
+        logger.debug("Retrieving addresses for fire station {}", stationNumber);
+        List<FireStation> fireStations = readFireStations();
+
+        List<String> addresses = fireStations.stream()
+                .filter(f -> Objects.equals(f.getStation(), stationNumber))
+                .map(FireStation::getAddress)
+                .distinct()
+                .toList();
+        logger.debug("Found {} distinct addresses for fire station {}", addresses.size(), stationNumber);
+
+        return addresses;
+    }
+
+    /**
+     * Retrieves the fire station associated with the specified address.
+     *
+     * @param address the address used to search for a fire station
+     * @return an {@link Optional} containing the matching fire station,
+     * or an empty {@link Optional} if no fire station is found
+     */
+    public Optional<FireStation> getFireStation(String address) {
+        logger.debug("Searching for fire station by address");
+        List<FireStation> fireStations = readFireStations();
+
+        Optional<FireStation> fireStation = fireStations.stream()
+                .filter(f -> Objects.equals(f.getAddress(), address))
+                .findFirst();
+        logger.debug("Fire station search completed. Found: {}", fireStation.isPresent());
+
+        return fireStation;
     }
 
     private Optional<FireStation> findFireStation(
@@ -236,29 +278,4 @@ public class FireStationService {
         logger.debug("Data file successfully updated");
     }
 
-    public List<String> getStationAddresses(int stationNumber) {
-        logger.debug("Retrieving addresses for fire station {}", stationNumber);
-        List<FireStation> fireStations = readFireStations();
-
-        List<String> addresses = fireStations.stream()
-                .filter(f -> Objects.equals(f.getStation(), stationNumber))
-                .map(FireStation::getAddress)
-                .distinct()
-                .toList();
-        logger.debug("Found {} distinct addresses for fire station {}", addresses.size(), stationNumber);
-
-        return addresses;
-    }
-
-    public Optional<FireStation> getFireStation(String address) {
-        logger.debug("Searching for fire station by address");
-        List<FireStation> fireStations = readFireStations();
-
-        Optional<FireStation> fireStation = fireStations.stream()
-                .filter(f -> Objects.equals(f.getAddress(), address))
-                .findFirst();
-        logger.debug("Fire station search completed. Found: {}", fireStation.isPresent());
-
-        return fireStation;
-    }
 }

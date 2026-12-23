@@ -27,7 +27,7 @@ public class PhoneAlertController {
      * Get children living at a given address and the other members of their house.
      *
      * @param fireStation the number of the fire station to search
-     * @return a phone number list of people covered by the fire station
+     * @return a {@link ResponseEntity} containing a phone number list of people covered by the fire station
      */
     @GetMapping
     public ResponseEntity<List<String>> getPhoneNumbersByFireStation(@Valid @RequestParam int fireStation) {

@@ -3,6 +3,7 @@ package com.oc.projet5webapp.controller;
 import com.oc.projet5webapp.dto.PersonInfo;
 import com.oc.projet5webapp.service.AlertService;
 import jakarta.validation.Valid;
+import jakarta.validation.constraints.NotBlank;
 import org.apache.logging.log4j.LogManager;
 import org.apache.logging.log4j.Logger;
 import org.springframework.http.ResponseEntity;
@@ -25,13 +26,13 @@ public class PersonAlertController {
     }
 
     /**
-     * Get all infos on persons with the same last name.
+     * Retrieves all infos on persons with the same last name.
      *
      * @param lastName the lastName to search
-     * @return the list of person with all their infos for a giving lastName
+     * @return a {@link ResponseEntity} containing the list of person with all their infos for a giving lastName
      */
     @GetMapping
-    public ResponseEntity<List<PersonInfo>> getPersonsInfosByLastName(@Valid @RequestParam String lastName) {
+    public ResponseEntity<List<PersonInfo>> getPersonsInfosByLastName(@NotBlank @RequestParam String lastName) {
         logger.info("GET /personInfolastName - Request received");
         List<PersonInfo> personsInfos = alertService.getPersonsInfoByLastName(lastName);
         logger.info("GET /personInfolastName - Successfully returned the info of {} persons for the concerned last name", personsInfos.size());

@@ -30,7 +30,7 @@ class TestChildAlertResponse {
         ChildAlertResponse childAlertResponse = new ChildAlertResponse(Collections.singletonList(childInfo), otherHouseMembers);
         // Then
         assertNotNull(childAlertResponse);
-        assertThat(childAlertResponse.childrenInfo).isEqualTo(Collections.singletonList(childInfo));
-        assertThat(childAlertResponse.otherHouseMembers).containsExactlyInAnyOrderElementsOf(otherHouseMembers);
+        assertThat(childAlertResponse.getChildrenInfo()).isEqualTo(Collections.singletonList(childInfo));
+        assertThat(childAlertResponse.getOtherHouseMembers()).containsExactlyInAnyOrderElementsOf(otherHouseMembers);
     }
 }

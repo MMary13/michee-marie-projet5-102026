@@ -7,6 +7,11 @@ import lombok.Setter;
 
 import java.util.List;
 
+/**
+ * Represents the response returned by the fire alert endpoint.
+ * Contains the personal information of residents living at the specified address
+ * and the associated fire station number.
+ */
 @Getter
 @Setter
 @AllArgsConstructor

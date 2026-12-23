@@ -5,6 +5,9 @@ import lombok.Getter;
 import lombok.NoArgsConstructor;
 import lombok.Setter;
 
+/**
+ * Represents the personal information of a child identified by the child alert endpoint.
+ */
 @Getter
 @Setter
 @AllArgsConstructor

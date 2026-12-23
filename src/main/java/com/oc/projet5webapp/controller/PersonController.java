@@ -4,12 +4,11 @@ import com.oc.projet5webapp.dto.PersonRequest;
 import com.oc.projet5webapp.model.Person;
 import com.oc.projet5webapp.service.PersonService;
 import jakarta.validation.Valid;
+import jakarta.validation.constraints.NotBlank;
 import org.apache.logging.log4j.LogManager;
 import org.apache.logging.log4j.Logger;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
-
-import java.util.Optional;
 
 @RestController
 @RequestMapping("/person")
@@ -32,8 +31,7 @@ public class PersonController {
      * Create a new person.
      *
      * @param person the person to create, provided in the request body
-     * @return a ResponseEntity containing the created person
-     * with HTTP status 200 OK
+     * @return a {@link ResponseEntity} containing the created person with HTTP status 200 OK
      */
     @PostMapping
     public ResponseEntity<Person> createPerson(@Valid @RequestBody PersonRequest person) {
@@ -52,7 +50,7 @@ public class PersonController {
      *
      * @param person the person containing the identifying information
      *               and the updated values, provided in the request body
-     * @return a ResponseEntity containing the updated person with HTTP status 200 OK
+     * @return a {@link ResponseEntity} containing the updated person with HTTP status 200 OK
      */
     @PutMapping
     public ResponseEntity<Person> updatePerson(@Valid @RequestBody PersonRequest person) {
@@ -67,10 +65,10 @@ public class PersonController {
      *
      * @param firstName the first name of the person to delete
      * @param lastName  the last name of the person to delete
-     * @return an empty response with HTTP status 204 No Content if the person was deleted
+     * @return a {@link ResponseEntity} containing an empty response with HTTP status 204 No Content if the person was deleted
      */
     @DeleteMapping("/{firstName}/{lastName}")
-    public ResponseEntity<Void> deletePerson(@PathVariable String firstName, @PathVariable String lastName) {
+    public ResponseEntity<Void> deletePerson(@NotBlank @PathVariable String firstName, @NotBlank @PathVariable String lastName) {
         logger.info("DELETE /person - Request received");
         personService.deletePerson(firstName, lastName);
         logger.info("DELETE /person - Person successfully deleted");

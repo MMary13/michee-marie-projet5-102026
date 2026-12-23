@@ -7,6 +7,10 @@ import lombok.Setter;
 
 import java.util.List;
 
+/**
+ * Represents the medical history of a resident.
+ * Contains the list of medications and known allergies.
+ */
 @Getter
 @Setter
 @AllArgsConstructor

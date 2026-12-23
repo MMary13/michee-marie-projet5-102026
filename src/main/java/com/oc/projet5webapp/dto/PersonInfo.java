@@ -5,6 +5,10 @@ import lombok.Getter;
 import lombok.NoArgsConstructor;
 import lombok.Setter;
 
+/**
+ * Represents the personal and medical information of a resident.
+ * Contains contact details, age, and medical history.
+ */
 @Getter
 @Setter
 @AllArgsConstructor

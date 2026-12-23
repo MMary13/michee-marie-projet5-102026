@@ -1,10 +1,14 @@
 package com.oc.projet5webapp.dto;
 
-
 import jakarta.validation.constraints.Email;
 import jakarta.validation.constraints.NotBlank;
 import lombok.*;
 
+/**
+ * Represents a request to create or update a resident's personal information.
+ * Contains identity, address, and contact details.
+ * Validates that required fields are provided and the email address is valid.
+ */
 @NoArgsConstructor
 @AllArgsConstructor
 @Getter

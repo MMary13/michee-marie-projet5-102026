@@ -66,7 +66,7 @@ class TestMedicalRecordService {
         when(medicalRecordMapper.toMedicalRecord(request)).thenReturn(newRecord);
 
         // when
-        MedicalRecord result = medicalRecordService.addMedicalrecord(request);
+        MedicalRecord result = medicalRecordService.addMedicalRecord(request);
 
         // then
         assertThat(result).isEqualTo(newRecord);
@@ -83,7 +83,7 @@ class TestMedicalRecordService {
         when(medicalRecordMapper.toMedicalRecord(request)).thenReturn(newRecord);
 
         // when
-        ResourceAlreadyExistsException actual = assertThrows(ResourceAlreadyExistsException.class, ()-> medicalRecordService.addMedicalrecord(request));
+        ResourceAlreadyExistsException actual = assertThrows(ResourceAlreadyExistsException.class, ()-> medicalRecordService.addMedicalRecord(request));
 
         // then
         assertThat(actual).hasMessage("Medical record already exists for: Marie Smith");

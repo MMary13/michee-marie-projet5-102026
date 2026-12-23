@@ -11,6 +11,11 @@ import lombok.Setter;
 import java.time.LocalDate;
 import java.util.List;
 
+/**
+ * Represents a request to create or update a resident's medical record.
+ * Contains the resident's identity, birthdate, medications, and known allergies.
+ * The birthdate must be provided in MM/dd/yyyy format.
+ */
 @NoArgsConstructor
 @AllArgsConstructor
 @Getter

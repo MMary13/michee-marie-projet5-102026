@@ -9,6 +9,11 @@ import lombok.Setter;
 import java.time.LocalDate;
 import java.util.List;
 
+/**
+ * Represents the medical record of a resident.
+ * Contains the resident's identity, birthdate, medications, and known allergies.
+ * The birthdate is serialized and deserialized using the MM/dd/yyyy format.
+ */
 @NoArgsConstructor
 @AllArgsConstructor
 @Getter

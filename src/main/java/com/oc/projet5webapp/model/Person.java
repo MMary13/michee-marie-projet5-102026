@@ -6,6 +6,10 @@ import lombok.Getter;
 import lombok.NoArgsConstructor;
 import lombok.Setter;
 
+/**
+ * Represents a resident and their personal and contact information.
+ * Contains identity details, residential address, and contact information.
+ */
 @NoArgsConstructor
 @AllArgsConstructor
 @Getter

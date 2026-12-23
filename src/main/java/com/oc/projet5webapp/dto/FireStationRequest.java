@@ -7,6 +7,10 @@ import lombok.Getter;
 import lombok.NoArgsConstructor;
 import lombok.Setter;
 
+/**
+ * Represents a request containing the information of a fire station.
+ * Validates that the address and fire station number are provided.
+ */
 @NoArgsConstructor
 @AllArgsConstructor
 @Getter
@@ -17,5 +21,5 @@ public class FireStationRequest {
     private String address;
 
     @NotNull(message = "Station is required")
-    private int station;
+    private Integer station;
 }

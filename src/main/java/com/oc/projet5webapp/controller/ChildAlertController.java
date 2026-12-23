@@ -3,6 +3,7 @@ package com.oc.projet5webapp.controller;
 import com.oc.projet5webapp.dto.ChildAlertResponse;
 import com.oc.projet5webapp.service.AlertService;
 import jakarta.validation.Valid;
+import jakarta.validation.constraints.NotBlank;
 import org.apache.logging.log4j.LogManager;
 import org.apache.logging.log4j.Logger;
 import org.springframework.http.ResponseEntity;
@@ -26,10 +27,10 @@ public class ChildAlertController {
      * Get children living at a given address and the other members of their house.
      *
      * @param address the address to search
-     * @return the children living at this address and their household members
+     * @return a {@link ResponseEntity} containing the children living at this address and their household members
      */
     @GetMapping
-    public ResponseEntity<ChildAlertResponse> getChildrenForAddress(@Valid @RequestParam String address) {
+    public ResponseEntity<ChildAlertResponse> getChildrenForAddress(@NotBlank @RequestParam String address) {
         logger.info("GET /childALert - Request received");
         ChildAlertResponse childAlertResponse = alertService.getChildrenFromAddress(address);
         logger.info("GET /childAlert - Successfully returned {} children", childAlertResponse.getChildrenInfo().size());
