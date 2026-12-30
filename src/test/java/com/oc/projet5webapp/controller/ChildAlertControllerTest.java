@@ -22,11 +22,11 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 })
 @AutoConfigureMockMvc
 @TestConstructor(autowireMode = TestConstructor.AutowireMode.ALL)
-class FireControllerIT {
-
+class ChildAlertControllerTest {
     private final MockMvc mockMvc;
+
     //Constructor
-    FireControllerIT(MockMvc mockMvc) {
+    ChildAlertControllerTest(MockMvc mockMvc) {
         this.mockMvc = mockMvc;
     }
 
@@ -39,22 +39,21 @@ class FireControllerIT {
         );
     }
 
-
     @Test
-    void should_get_personsInfo_by_lastname() throws Exception {
-        String address = "25 rue de Paris";
-        mockMvc.perform(get("/fire").param("address", address))
+    void should_get_children_for_address() throws Exception {
+        String address = "10 rue de Paris";
+        mockMvc.perform(get("/childAlert").param("address", address))
                 .andExpect(status().isOk())
-                .andExpect(jsonPath("$.fireStationNumber").value(4))
-                .andExpect(jsonPath("$.persons").isArray())
-                .andExpect(jsonPath("$.persons[0].firstName").value("John"))
-                .andExpect(jsonPath("$.persons[0].lastName").value("Doe"));
+                .andExpect(jsonPath("$.childrenInfo").isArray())
+                .andExpect(jsonPath("$.childrenInfo").isNotEmpty())
+                .andExpect(jsonPath("$.childrenInfo[0].firstName").value("Marie"))
+                .andExpect(jsonPath("$.childrenInfo[0].lastName").value("Smith"));
     }
 
     @Test
-    void should_fail_get_personsInfo_by_lastname() throws Exception {
+    void should_fail_get_children_for_address() throws Exception {
         String address = "22 rue de Paris";
-        mockMvc.perform(get("/fire").param("address", address))
+        mockMvc.perform(get("/childAlert").param("address", address))
                 .andExpect(status().isNotFound());
     }
 }

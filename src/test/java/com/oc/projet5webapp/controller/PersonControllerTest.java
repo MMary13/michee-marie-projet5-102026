@@ -23,12 +23,12 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 })
 @AutoConfigureMockMvc
 @TestConstructor(autowireMode = TestConstructor.AutowireMode.ALL)
-class PersonControllerIT {
+class PersonControllerTest {
 
     private final MockMvc mockMvc;
 
     //Constructor
-    PersonControllerIT(MockMvc mockMvc) {
+    PersonControllerTest(MockMvc mockMvc) {
         this.mockMvc = mockMvc;
     }
 

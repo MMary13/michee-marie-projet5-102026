@@ -23,12 +23,12 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 })
 @AutoConfigureMockMvc
 @TestConstructor(autowireMode = TestConstructor.AutowireMode.ALL)
-class FireStationControllerIT {
+class MedicalRecordControllerTest {
 
     private final MockMvc mockMvc;
 
     //Constructor
-    FireStationControllerIT(MockMvc mockMvc) {
+    MedicalRecordControllerTest(MockMvc mockMvc) {
         this.mockMvc = mockMvc;
     }
 
@@ -42,98 +42,101 @@ class FireStationControllerIT {
     }
 
     @Test
-    void should_create_fireStation() throws Exception {
+    void should_create_medicalRecord() throws Exception {
 
         String requestBody = """
                 {
-                    "address" : "10 rue de Paris",
-                    "station" : 3
+                     "firstName" : "Jeanne",
+                     "lastName" : "Smith",
+                     "birthdate" : "03/06/1992",
+                     "medications" : [ "aznol:350mg", "hydrapermazol:100mg" ],
+                     "allergies" : [ "nillacilan" ]
                 }
                 """;
 
-        mockMvc.perform(post("/firestation")
+        mockMvc.perform(post("/medicalRecord")
                         .contentType(MediaType.APPLICATION_JSON)
                         .content(requestBody))
                 .andExpect(status().isOk())
-                .andExpect(jsonPath("$.address").value("10 rue de Paris"))
-                .andExpect(jsonPath("$.station").value("3"));
+                .andExpect(jsonPath("$.firstName").value("Jeanne"))
+                .andExpect(jsonPath("$.lastName").value("Smith"))
+                .andExpect(jsonPath("$.birthdate").value("03/06/1992"));
     }
 
     @Test
-    void should_update_existing_fireStation() throws Exception {
+    void should_update_existing_medicalRecord() throws Exception {
 
         String requestBody = """
-                {
-                    "address" : "1509 Culver St",
-                    "station" : 5
+                 {
+                     "firstName" : "Marie",
+                     "lastName" : "Smith",
+                     "birthdate" : "03/06/1994",
+                     "medications" : [ "aznol:400mg", "hydrapermazol:150mg" ],
+                     "allergies" : [ "nillacilan" ]
                 }
                 """;
 
-        mockMvc.perform(put("/firestation")
+        mockMvc.perform(put("/medicalRecord")
                         .contentType(MediaType.APPLICATION_JSON)
                         .content(requestBody))
                 .andExpect(status().isOk())
-                .andExpect(jsonPath("$.address").value("1509 Culver St"))
-                .andExpect(jsonPath("$.station").value("5"));
+                .andExpect(jsonPath("$.firstName").value("Marie"))
+                .andExpect(jsonPath("$.lastName").value("Smith"))
+                .andExpect(jsonPath("$.birthdate").value("03/06/1994"));
     }
 
     @Test
-    void should_return_notFound_when_updating_non_existing_fireStation()
+    void should_return_notFound_when_updating_non_existing_medicalRecord()
             throws Exception {
 
         String requestBody = """
-                {
-                    "address" : "Unknown",
-                    "station" : 5
+                 {
+                     "firstName" : "Unknown",
+                     "lastName" : "Person",
+                     "birthdate" : "03/06/1994",
+                     "medications" : [ "aznol:400mg", "hydrapermazol:150mg" ],
+                     "allergies" : [ "nillacilan" ]
                 }
                 """;
 
-        mockMvc.perform(put("/firestation")
+        mockMvc.perform(put("/medicalRecord")
                         .contentType(MediaType.APPLICATION_JSON)
                         .content(requestBody))
                 .andExpect(status().isNotFound());
     }
 
     @Test
-    void should_delete_existing_fireStation() throws Exception {
+    void should_delete_existing_medicalRecord() throws Exception {
 
-        mockMvc.perform(delete("/firestation/1509 Culver St/3"))
+        mockMvc.perform(delete("/medicalRecord/Marie/Smith"))
                 .andExpect(status().isNoContent());
     }
 
     @Test
-    void should_return_notFound_when_deleting_non_existing_fireStation()
+    void should_return_notFound_when_deleting_non_existing_medicalRecord()
             throws Exception {
 
-        mockMvc.perform(delete("/firestation/Unknown/4"))
+        mockMvc.perform(delete("/medicalRecord/Unknown/Person"))
                 .andExpect(status().isNotFound());
     }
 
     @Test
-    void should_return_badRequest_when_creating_fireStation_with_invalid_data()
+    void should_return_badRequest_when_creating_medicalRecord_with_invalid_data()
             throws Exception {
 
         String requestBody = """
                 {
-                    "address" : "",
-                    "station" : 5
+                     "firstName" : "Marie",
+                     "lastName" : "Michee",
+                     "birthdate" : "06-03-92",
+                     "medications" : [ "aznol:400mg", "hydrapermazol:150mg" ],
+                     "allergies" : [ "nillacilan" ]
                 }
                 """;
 
-        mockMvc.perform(post("/firestation")
+        mockMvc.perform(post("/medicalRecord")
                         .contentType(MediaType.APPLICATION_JSON)
                         .content(requestBody))
                 .andExpect(status().isBadRequest());
     }
-
-    @Test
-    void should_return_list_of_persons_for_one_fireStation() throws Exception {
-
-        mockMvc.perform(get("/firestation?stationNumber=4"))
-                .andExpect(status().isOk())
-                .andExpect(jsonPath("$.adultCount").value("1"))
-                .andExpect(jsonPath("$.childCount").value("0"))
-                .andExpect(jsonPath("$.unknownCount").value("0"));
-    }
-
 }

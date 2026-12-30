@@ -5,7 +5,6 @@ import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.boot.webmvc.test.autoconfigure.AutoConfigureMockMvc;
-import org.springframework.http.MediaType;
 import org.springframework.test.context.TestConstructor;
 import org.springframework.test.web.servlet.MockMvc;
 
@@ -14,7 +13,7 @@ import java.nio.file.Files;
 import java.nio.file.Path;
 import java.nio.file.StandardCopyOption;
 
-import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.*;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
@@ -23,12 +22,11 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 })
 @AutoConfigureMockMvc
 @TestConstructor(autowireMode = TestConstructor.AutowireMode.ALL)
-class PersonAlertControllerIT {
+class FloodControllerTest {
 
     private final MockMvc mockMvc;
-
     //Constructor
-    PersonAlertControllerIT(MockMvc mockMvc) {
+    FloodControllerTest(MockMvc mockMvc) {
         this.mockMvc = mockMvc;
     }
 
@@ -44,19 +42,17 @@ class PersonAlertControllerIT {
 
     @Test
     void should_get_persons_for_address() throws Exception {
-        mockMvc.perform(get("/personInfolastName").param("lastName", "Smith"))
-                .andExpect(status().isOk())
-                .andExpect(jsonPath("$").isArray())
-                .andExpect(jsonPath("$[0].firstName").value("Marie"))
-                .andExpect(jsonPath("$[0].lastName").value("Smith"))
-                .andExpect(jsonPath("$[0].age").value(6))
-                .andExpect(jsonPath("$[0].phone").value("0600000000"))
-                .andExpect(jsonPath("$[0].email").value("marie@example.com"));
+        mockMvc.perform(get("/flood/stations").param("stations", "2", "4"))
+            .andExpect(status().isOk())
+                .andExpect(jsonPath("$").isMap())
+                .andExpect(jsonPath("$['25 rue de Paris']").isArray())
+                .andExpect(jsonPath("$['25 rue de Paris'][0].firstName").value("John"))
+                .andExpect(jsonPath("$['25 rue de Paris'][0].lastName").value("Doe"));
     }
 
     @Test
     void should_fail_get_persons_for_address() throws Exception {
-        mockMvc.perform(get("/personInfolastName").param("lastName", "Dupont"))
+        mockMvc.perform(get("/flood/stations").param("stations", "12", "6"))
                 .andExpect(status().isNotFound());
     }
 }

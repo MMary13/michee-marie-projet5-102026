@@ -22,11 +22,11 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 })
 @AutoConfigureMockMvc
 @TestConstructor(autowireMode = TestConstructor.AutowireMode.ALL)
-class CommunityEmailControllerIT {
+class CommunityEmailControllerTest {
     private final MockMvc mockMvc;
 
     //Constructor
-    CommunityEmailControllerIT(MockMvc mockMvc) {
+    CommunityEmailControllerTest(MockMvc mockMvc) {
         this.mockMvc = mockMvc;
     }
 

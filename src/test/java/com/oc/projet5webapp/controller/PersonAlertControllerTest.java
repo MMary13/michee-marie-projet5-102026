@@ -13,7 +13,7 @@ import java.nio.file.Files;
 import java.nio.file.Path;
 import java.nio.file.StandardCopyOption;
 
-import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.*;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
@@ -22,12 +22,12 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 })
 @AutoConfigureMockMvc
 @TestConstructor(autowireMode = TestConstructor.AutowireMode.ALL)
-class PhoneAlertControllerIT {
+class PersonAlertControllerTest {
 
     private final MockMvc mockMvc;
 
     //Constructor
-    PhoneAlertControllerIT(MockMvc mockMvc) {
+    PersonAlertControllerTest(MockMvc mockMvc) {
         this.mockMvc = mockMvc;
     }
 
@@ -43,15 +43,19 @@ class PhoneAlertControllerIT {
 
     @Test
     void should_get_persons_for_address() throws Exception {
-        mockMvc.perform(get("/phoneAlert").param("fireStation", "4"))
+        mockMvc.perform(get("/personInfolastName").param("lastName", "Smith"))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$").isArray())
-                .andExpect(jsonPath("$[0]").value("0699999999"));
+                .andExpect(jsonPath("$[0].firstName").value("Marie"))
+                .andExpect(jsonPath("$[0].lastName").value("Smith"))
+                .andExpect(jsonPath("$[0].age").value(6))
+                .andExpect(jsonPath("$[0].phone").value("0600000000"))
+                .andExpect(jsonPath("$[0].email").value("marie@example.com"));
     }
 
     @Test
     void should_fail_get_persons_for_address() throws Exception {
-        mockMvc.perform(get("/phoneAlert").param("fireStation", "12"))
+        mockMvc.perform(get("/personInfolastName").param("lastName", "Dupont"))
                 .andExpect(status().isNotFound());
     }
 }

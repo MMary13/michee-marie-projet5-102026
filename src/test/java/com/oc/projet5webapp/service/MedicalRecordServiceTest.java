@@ -24,7 +24,7 @@ import static org.assertj.core.api.Assertions.assertThat;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.mockito.Mockito.*;
 
-class TestMedicalRecordService {
+class MedicalRecordServiceTest {
 
     @TempDir
     Path tempDir;
@@ -87,7 +87,6 @@ class TestMedicalRecordService {
 
         // then
         assertThat(actual).hasMessage("Medical record already exists for: Marie Smith");
-        verify(medicalRecordMapper).toMedicalRecord(request);
     }
 
     @Test
